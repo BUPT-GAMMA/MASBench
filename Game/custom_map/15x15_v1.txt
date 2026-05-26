@@ -1,0 +1,55 @@
+WWWWWWWWWWWWWWW
+W.............W
+W.a...TW...a..W
+W..w...S..s...W
+W.............W
+WWW.WWW.WWW.W.W
+W.............W
+W..s.w.T..S...W
+W.T........T..W
+WW.WWWW.WWW.W.W
+W.............W
+W..S...W..w...W
+W.a..sTW...a..W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(7,13)=28
+table_caps(7,13)=wood:18,sand:4,stone:6
+
+pos(7,3)=28
+table_caps(7,3)=wood:4,sand:6,stone:18
+
+pos(12,7)=30
+table_caps(12,7)=wood:4,sand:18,stone:8
+
+pos(3,7)=30
+table_caps(3,7)=wood:8,sand:14,stone:8
+
+pos(8,8)=36
+table_caps(8,8)=wood:12,sand:12,stone:12
+
+pos(4,12)=14
+pos(11,4)=14
+pos(6,8)=14
+pos(11,12)=14
+pos(4,8)=14
+pos(6,3)=14
+pos(4,4)=14
+pos(11,8)=14
+pos(8,12)=14
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v1
+objective: Deliver local resources through bottlenecks by communicating which short-route table still accepts each carried type.
+scoring:
+    wood: 36
+    sand: 36
+    stone: 36

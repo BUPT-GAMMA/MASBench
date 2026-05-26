@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W.............W
+W.a.........a.W
+W..TW....W.T..W
+W.s..W.WW...s.W
+W...wS.w..w...W
+W..W..SsS..W..W
+WS.wswWTWwsw.SW
+W.....ss......W
+W...W....SW...W
+W....W.W.W....W
+W...T.....T...W
+W..a.......a..W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(4,12)=32
+table_caps(4,12)=wood:5,sand:22,stone:5
+
+pos(12,12)=32
+table_caps(12,12)=wood:22,sand:5,stone:5
+
+pos(8,8)=22
+table_caps(8,8)=wood:7,sand:7,stone:8
+
+pos(5,4)=32
+table_caps(5,4)=wood:5,sand:5,stone:22
+
+pos(11,4)=37
+table_caps(11,4)=wood:15,sand:17,stone:5
+
+pos(4,8)=5
+pos(6,8)=5
+pos(10,8)=5
+pos(12,8)=5
+pos(8,10)=5
+pos(5,10)=5
+pos(11,10)=5
+pos(5,8)=5
+pos(11,8)=5
+pos(8,9)=5
+pos(8,7)=5
+pos(3,11)=5
+pos(13,11)=5
+pos(7,7)=5
+pos(2,8)=5
+pos(14,8)=5
+pos(7,9)=5
+pos(9,9)=5
+pos(6,10)=5
+pos(10,6)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v37
+objective: Asymmetric shelves keep routes short for Gemini while making the best gate decision depend on current carrying type and table demand.
+scoring:
+    wood: 35
+    sand: 35
+    stone: 30

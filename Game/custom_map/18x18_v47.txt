@@ -1,0 +1,70 @@
+WWWWWWWWWWWWWWWWWW
+W.w.....W....w...W
+W..s....W...s....W
+W...S...W..S.....W
+W.......W........W
+WTT.....W.....TT.W
+Waa.....W.....aa.W
+W.......W........W
+W.......W........W
+W.......W........W
+Waa.....W.....aa.W
+WTT.....W.....TT.W
+W.......W........W
+W.....S.W.S......W
+W....s..W..s.....W
+W...w...W...w....W
+W........W.......W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(2,7)=30
+table_caps(2, 7)=wood:10,sand:10,stone:10
+
+pos(2,13)=30
+table_caps(2, 13)=wood:10,sand:10,stone:10
+
+pos(3,7)=30
+table_caps(3, 7)=wood:10,sand:10,stone:10
+
+pos(3,13)=30
+table_caps(3, 13)=wood:10,sand:10,stone:10
+
+pos(15,7)=30
+table_caps(15, 7)=wood:10,sand:10,stone:10
+
+pos(15,13)=30
+table_caps(15, 13)=wood:10,sand:10,stone:10
+
+pos(16,7)=30
+table_caps(16, 7)=wood:10,sand:10,stone:10
+
+pos(16,13)=30
+table_caps(16, 13)=wood:10,sand:10,stone:10
+
+pos(3,17)=15
+pos(4,16)=15
+pos(5,3)=15
+pos(5,15)=20
+pos(6,4)=15
+pos(7,5)=15
+pos(11,5)=10
+pos(12,4)=15
+pos(12,15)=20
+pos(13,3)=15
+pos(13,16)=15
+pos(14,17)=15
+
+# AGENT
+item_number: 4
+view_size: 5
+communication_size: 1000
+agent_number: 8
+
+# TASK
+name: 18x18_v47
+objective: Collect all resources and bring them to the workbench. stone need 30 points, sand need 40 points, wood need 30 points.
+scoring:
+    stone: 30
+    sand: 40
+    wood: 30

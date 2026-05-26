@@ -1,0 +1,409 @@
+{
+  "map": {
+    "width": 18,
+    "height": 18,
+    "agents": [
+      {
+        "pos": [
+          2,
+          16
+        ],
+        "name": "agent1"
+      },
+      {
+        "pos": [
+          17,
+          16
+        ],
+        "name": "agent2"
+      },
+      {
+        "pos": [
+          10,
+          11
+        ],
+        "name": "agent3"
+      },
+      {
+        "pos": [
+          2,
+          4
+        ],
+        "name": "agent4"
+      },
+      {
+        "pos": [
+          17,
+          3
+        ],
+        "name": "agent5"
+      }
+    ],
+    "elements": [
+      {
+        "type": "sand",
+        "pos": [
+          6,
+          16
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          12,
+          16
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          16,
+          16
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          15
+        ],
+        "capacity": 40,
+        "type_caps": {
+          "wood": 8,
+          "sand": 24,
+          "stone": 8
+        }
+      },
+      {
+        "type": "table",
+        "pos": [
+          15,
+          15
+        ],
+        "capacity": 44,
+        "type_caps": {
+          "wood": 16,
+          "sand": 8,
+          "stone": 20
+        }
+      },
+      {
+        "type": "stone",
+        "pos": [
+          3,
+          14
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          11,
+          14
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          13
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          5,
+          12
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          15,
+          12
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          5,
+          11
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          11,
+          11
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          16,
+          11
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          9
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          10,
+          9
+        ],
+        "capacity": 24,
+        "type_caps": {
+          "wood": 8,
+          "sand": 8,
+          "stone": 8
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          9
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          13,
+          9
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          4,
+          8
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          8,
+          8
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          11,
+          8
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          14,
+          8
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          3,
+          7
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          7
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          7
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          15,
+          7
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          16,
+          7
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          4,
+          6
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          5,
+          5
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          5
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          5
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          16,
+          5
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          3,
+          4
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          6,
+          4
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          12,
+          4
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "table",
+        "pos": [
+          15,
+          4
+        ],
+        "capacity": 40,
+        "type_caps": {
+          "wood": 24,
+          "sand": 8,
+          "stone": 8
+        }
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          3
+        ],
+        "capacity": 40,
+        "type_caps": {
+          "wood": 8,
+          "sand": 8,
+          "stone": 24
+        }
+      },
+      {
+        "type": "wood",
+        "pos": [
+          6,
+          3
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          15,
+          3
+        ],
+        "capacity": 4
+      }
+    ],
+    "agent_config": {
+      "item_number": 4,
+      "view_size": 4,
+      "communication_size": 1000,
+      "agent_number": 5
+    }
+  },
+  "task": {
+    "name": "18x18_v8",
+    "objective": "Alternating gates and stricter table caps keep scores below saturation while preserving gate-friendly communication.",
+    "scoring": {
+      "wood": 36,
+      "sand": 32,
+      "stone": 32
+    }
+  }
+}

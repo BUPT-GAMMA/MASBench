@@ -1,0 +1,167 @@
+[
+    {
+        "member_id": 1,
+        "member_name": "Member1",
+        "tag_mode": "anchored_shared_target",
+        "target_intersection": {
+            "day": 2,
+            "start_hour": 8,
+            "end_hour": 12,
+            "label": "Day 2 morning",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 2 morning + Day 4 morning",
+            "includes_target": true,
+            "windows": [
+                {
+                    "day": 2,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 2 morning",
+                    "is_target": true
+                },
+                {
+                    "day": 4,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 4 morning",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.38333333333333336
+    },
+    {
+        "member_id": 5,
+        "member_name": "Member5",
+        "tag_mode": "anchored_shared_target",
+        "target_intersection": {
+            "day": 2,
+            "start_hour": 8,
+            "end_hour": 12,
+            "label": "Day 2 morning",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 2 morning + Day 5 afternoon",
+            "includes_target": true,
+            "windows": [
+                {
+                    "day": 2,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 2 morning",
+                    "is_target": true
+                },
+                {
+                    "day": 5,
+                    "start_hour": 14,
+                    "end_hour": 18,
+                    "label": "Day 5 afternoon",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.39166666666666666
+    },
+    {
+        "member_id": 2,
+        "member_name": "Member2",
+        "tag_mode": "anchored_shared_target",
+        "target_intersection": {
+            "day": 2,
+            "start_hour": 8,
+            "end_hour": 12,
+            "label": "Day 2 morning",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 2 morning + Day 4 evening",
+            "includes_target": true,
+            "windows": [
+                {
+                    "day": 2,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 2 morning",
+                    "is_target": true
+                },
+                {
+                    "day": 4,
+                    "start_hour": 20,
+                    "end_hour": 24,
+                    "label": "Day 4 evening",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.38333333333333336
+    },
+    {
+        "member_id": 3,
+        "member_name": "Member3",
+        "tag_mode": "anchored_shared_target",
+        "target_intersection": {
+            "day": 2,
+            "start_hour": 8,
+            "end_hour": 12,
+            "label": "Day 2 morning",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 2 morning + Day 5 evening",
+            "includes_target": true,
+            "windows": [
+                {
+                    "day": 2,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 2 morning",
+                    "is_target": true
+                },
+                {
+                    "day": 5,
+                    "start_hour": 20,
+                    "end_hour": 24,
+                    "label": "Day 5 evening",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.39166666666666666
+    },
+    {
+        "member_id": 4,
+        "member_name": "Member4",
+        "tag_mode": "anchored_shared_target",
+        "target_intersection": {
+            "day": 2,
+            "start_hour": 8,
+            "end_hour": 12,
+            "label": "Day 2 morning",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 2 morning + Day 5 morning",
+            "includes_target": true,
+            "windows": [
+                {
+                    "day": 2,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 2 morning",
+                    "is_target": true
+                },
+                {
+                    "day": 5,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 5 morning",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.42777777777777776
+    }
+]

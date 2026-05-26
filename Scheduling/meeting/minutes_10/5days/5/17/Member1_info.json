@@ -1,0 +1,38 @@
+{
+    "member_id": 1,
+    "member_name": "Member1",
+    "tag_mode": "anchored_shared_target",
+    "target_intersection": {
+        "day": 1,
+        "start_hour": 20,
+        "end_hour": 24,
+        "label": "Day 1 evening",
+        "is_target": true
+    },
+    "busy_ratio_input": 0.75,
+    "busy_ratio_final": 0.4166666666666667,
+    "free_ratio_target": 0.85,
+    "free_ratio_other": 0.45,
+    "agent_tag": {
+        "name": "Day 1 evening + Day 4 evening",
+        "includes_target": true,
+        "windows": [
+            {
+                "day": 1,
+                "start_hour": 20,
+                "end_hour": 24,
+                "label": "Day 1 evening",
+                "is_target": true
+            },
+            {
+                "day": 4,
+                "start_hour": 20,
+                "end_hour": 24,
+                "label": "Day 4 evening",
+                "is_target": false
+            }
+        ]
+    },
+    "original_busy_activities": 175,
+    "final_busy_activities": 88
+}

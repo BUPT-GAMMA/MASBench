@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W......w......W
+W.........s.a.W
+W.a....SW..T..W
+W..T.W.s.S....W
+W...Ww.S...W..W
+W......Ww.W...W
+W...W.sTsSW...W
+W.....sWw.....W
+W...W..S.wW...W
+W..T.W.s.S.W..W
+W.a....SW..T..W
+W.........s.a.W
+W......w......W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(12,4)=35
+table_caps(12,4)=wood:5,sand:12,stone:18
+
+pos(12,12)=35
+table_caps(12,12)=wood:10,sand:19,stone:6
+
+pos(8,8)=36
+table_caps(8,8)=wood:15,sand:9,stone:12
+
+pos(4,5)=35
+table_caps(4,5)=wood:18,sand:8,stone:9
+
+pos(4,11)=36
+table_caps(4,11)=wood:6,sand:14,stone:16
+
+pos(8,4)=5
+pos(8,6)=5
+pos(8,10)=5
+pos(8,12)=5
+pos(10,8)=5
+pos(10,5)=5
+pos(10,11)=5
+pos(8,5)=5
+pos(8,11)=5
+pos(9,8)=5
+pos(7,8)=5
+pos(11,3)=5
+pos(11,13)=5
+pos(7,7)=5
+pos(8,2)=5
+pos(8,14)=5
+pos(9,7)=5
+pos(9,9)=5
+pos(10,6)=5
+pos(6,10)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v15
+objective: Staggered bead blockers reduce first-view table certainty but leave multiple short exits for loaded agents.
+scoring:
+    wood: 30
+    sand: 35
+    stone: 35

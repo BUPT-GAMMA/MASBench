@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Wa...s.........a.W
+W.T...w.W..s...s.W
+W..w.W....SW..T..W
+W...S.W...W....w.W
+W.w....W.W.S.....W
+W.....SswT....w..W
+W..WW............W
+W...w....a.w.WW..W
+W..s...W.W.......W
+W.S...W...W..s...W
+W....W.....W.S.s.W
+W...T............W
+W.s..S..W....T...W
+Wa..........w.Sa.W
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(3,15)=32
+table_caps(3,15)=wood:4,sand:24,stone:4
+
+pos(15,14)=32
+table_caps(15,14)=wood:24,sand:4,stone:4
+
+pos(5,5)=32
+table_caps(5,5)=wood:4,sand:4,stone:24
+
+pos(14,4)=40
+table_caps(14,4)=wood:20,sand:16,stone:4
+
+pos(10,11)=16
+table_caps(10,11)=wood:8,sand:4,stone:4
+
+pos(4,14)=4
+pos(16,13)=4
+pos(9,11)=4
+pos(5,9)=4
+pos(3,12)=4
+pos(15,11)=4
+pos(13,3)=4
+pos(7,15)=4
+pos(12,9)=4
+pos(16,15)=4
+pos(3,4)=4
+pos(8,11)=4
+pos(14,7)=4
+pos(6,16)=4
+pos(12,15)=4
+pos(4,8)=4
+pos(16,6)=4
+pos(5,13)=4
+pos(14,6)=4
+pos(11,14)=4
+pos(6,4)=4
+pos(7,11)=4
+pos(12,12)=4
+pos(3,7)=4
+pos(15,3)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v43
+objective: Diagonal shelves change the visual pattern but avoid long maze-like commitments.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

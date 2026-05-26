@@ -1,0 +1,390 @@
+{
+  "map": {
+    "width": 15,
+    "height": 15,
+    "agents": [
+      {
+        "pos": [
+          3,
+          13
+        ],
+        "name": "agent1"
+      },
+      {
+        "pos": [
+          13,
+          13
+        ],
+        "name": "agent2"
+      },
+      {
+        "pos": [
+          3,
+          3
+        ],
+        "name": "agent3"
+      },
+      {
+        "pos": [
+          13,
+          3
+        ],
+        "name": "agent4"
+      }
+    ],
+    "elements": [
+      {
+        "type": "sand",
+        "pos": [
+          7,
+          14
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "sand",
+        "pos": [
+          12,
+          14
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          13
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          11,
+          13
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wood",
+        "pos": [
+          14,
+          13
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "stone",
+        "pos": [
+          5,
+          12
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          12
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          9,
+          12
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          11
+        ],
+        "capacity": 35,
+        "type_caps": {
+          "wood": 5,
+          "sand": 25,
+          "stone": 5
+        }
+      },
+      {
+        "type": "table",
+        "pos": [
+          12,
+          11
+        ],
+        "capacity": 40,
+        "type_caps": {
+          "wood": 20,
+          "sand": 5,
+          "stone": 15
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          10
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          10
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          13,
+          10
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wood",
+        "pos": [
+          3,
+          9
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "sand",
+        "pos": [
+          5,
+          9
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          4,
+          8
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          8,
+          8
+        ],
+        "capacity": 25,
+        "type_caps": {
+          "wood": 5,
+          "sand": 10,
+          "stone": 10
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          11,
+          8
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          8
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          14,
+          8
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          4,
+          7
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          5,
+          7
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          6,
+          7
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          7
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          9,
+          6
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          5
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          8,
+          5
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          5
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          13,
+          5
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "sand",
+        "pos": [
+          2,
+          4
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "stone",
+        "pos": [
+          3,
+          4
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          4
+        ],
+        "capacity": 35,
+        "type_caps": {
+          "wood": 5,
+          "sand": 5,
+          "stone": 25
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          4
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          10,
+          4
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "table",
+        "pos": [
+          12,
+          4
+        ],
+        "capacity": 35,
+        "type_caps": {
+          "wood": 25,
+          "sand": 5,
+          "stone": 5
+        }
+      },
+      {
+        "type": "wood",
+        "pos": [
+          5,
+          3
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "stone",
+        "pos": [
+          7,
+          3
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          3
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          3
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          12,
+          3
+        ],
+        "capacity": 5
+      }
+    ],
+    "agent_config": {
+      "item_number": 5,
+      "view_size": 4,
+      "communication_size": 1000,
+      "agent_number": 4
+    }
+  },
+  "task": {
+    "name": "15x15_v33",
+    "objective": "A loose pinwheel gives several short paths, so the main advantage comes from knowing compatible table caps.",
+    "scoring": {
+      "wood": 35,
+      "sand": 30,
+      "stone": 35
+    }
+  }
+}

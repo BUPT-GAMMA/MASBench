@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W.aS..w.....S...aW
+W..T..........T..W
+W...WW......WW.s.W
+W.wSW........W...W
+W..s....WW.....S.W
+W.s..............W
+W....w..a........W
+W......wT.s......W
+W.............s..W
+W..w..S.WW..w..w.W
+W...W..S.....WS..W
+W.s.WW.....SWW.w.W
+W.aT..s.......T.aW
+W..........ws....W
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(15,4)=36
+table_caps(15,4)=wood:8,sand:20,stone:8
+
+pos(4,4)=36
+table_caps(4,4)=wood:20,sand:8,stone:8
+
+pos(15,15)=36
+table_caps(15,15)=wood:8,sand:8,stone:20
+
+pos(4,15)=44
+table_caps(4,15)=wood:16,sand:20,stone:8
+
+pos(9,9)=24
+table_caps(9,9)=wood:8,sand:8,stone:8
+
+pos(16,5)=4
+pos(3,13)=4
+pos(8,9)=4
+pos(13,7)=4
+pos(16,7)=4
+pos(4,7)=4
+pos(7,16)=4
+pos(12,3)=4
+pos(6,10)=4
+pos(3,5)=4
+pos(16,14)=4
+pos(11,9)=4
+pos(4,12)=4
+pos(13,3)=4
+pos(7,4)=4
+pos(15,8)=4
+pos(3,11)=4
+pos(15,6)=4
+pos(4,13)=4
+pos(8,6)=4
+pos(13,16)=4
+pos(12,5)=4
+pos(7,7)=4
+pos(16,12)=4
+pos(4,16)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v20
+objective: Short pocket blockers keep routes legible while local tables remain useful but low-throughput.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

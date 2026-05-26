@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W.a.........w...aW
+W.w...w..W.s...T.W
+W..T..WS....W.s..W
+W.s....W...W.S...W
+W.....S.W.W....s.W
+W..s....TswS.....W
+W.............W..W
+W..W..s.a....s...W
+W.......W.W...w..W
+W...w..W...W...S.W
+W.w.S.W.....W....W
+W............T...W
+W...T....W..S..w.W
+W.aS.s..........aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(16,15)=36
+table_caps(16,15)=wood:20,sand:8,stone:8
+
+pos(4,14)=36
+table_caps(4,14)=wood:8,sand:20,stone:8
+
+pos(14,5)=36
+table_caps(14,5)=wood:8,sand:8,stone:20
+
+pos(5,4)=44
+table_caps(5,4)=wood:20,sand:16,stone:8
+
+pos(9,11)=24
+table_caps(9,11)=wood:8,sand:8,stone:8
+
+pos(15,14)=4
+pos(3,13)=4
+pos(10,11)=4
+pos(14,9)=4
+pos(16,12)=4
+pos(4,11)=4
+pos(6,3)=4
+pos(12,15)=4
+pos(7,9)=4
+pos(3,15)=4
+pos(16,4)=4
+pos(11,11)=4
+pos(5,7)=4
+pos(13,16)=4
+pos(7,15)=4
+pos(15,8)=4
+pos(3,6)=4
+pos(14,13)=4
+pos(5,6)=4
+pos(8,14)=4
+pos(13,4)=4
+pos(12,11)=4
+pos(7,12)=4
+pos(16,7)=4
+pos(4,3)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v21
+objective: Diagonal bead blockers change the visual pattern without creating long maze commitments.
+scoring:
+    wood: 32
+    sand: 36
+    stone: 32

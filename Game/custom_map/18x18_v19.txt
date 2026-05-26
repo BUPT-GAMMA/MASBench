@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W................W
+Wa.T.sWW..WW..Ta.W
+W......W..Ww..s..W
+W.S..........s...W
+W.s......W....S..W
+W..............S.W
+W.......a...w....W
+W...W..S.Tw..W...W
+W..S.............W
+W.w..w...W.s..w..W
+W.....s...sS...w.W
+W..s...W..W....S.W
+WawT..WW..WW..Ta.W
+W....Sw..........W
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(4,4)=36
+table_caps(4,4)=wood:8,sand:8,stone:20
+
+pos(15,4)=36
+table_caps(15,4)=wood:20,sand:8,stone:8
+
+pos(4,15)=36
+table_caps(4,15)=wood:8,sand:20,stone:8
+
+pos(15,15)=44
+table_caps(15,15)=wood:16,sand:8,stone:20
+
+pos(10,9)=24
+table_caps(10,9)=wood:8,sand:8,stone:8
+
+pos(3,4)=4
+pos(16,6)=4
+pos(11,9)=4
+pos(6,7)=4
+pos(3,7)=4
+pos(15,7)=4
+pos(12,14)=4
+pos(7,3)=4
+pos(13,10)=4
+pos(16,5)=4
+pos(3,13)=4
+pos(8,9)=4
+pos(15,12)=4
+pos(6,3)=4
+pos(12,6)=4
+pos(4,8)=4
+pos(16,11)=4
+pos(4,5)=4
+pos(14,13)=4
+pos(11,6)=4
+pos(6,15)=4
+pos(7,6)=4
+pos(12,7)=4
+pos(3,12)=4
+pos(15,14)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v19
+objective: Corner arcs look different from the ring maps but preserve short, readable table paths.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W.a...SS.....s..aW
+W.w.T.........Ts.W
+W..w....WW.....w.W
+W..W.W.W..W.W.W..W
+W.Swws.......s...W
+W..S.s...........W
+W.T..WW...s......W
+W........a.WW....W
+W...SS....s..w...W
+W................W
+W..W.W.W..W.W.W..W
+W.......WW.......W
+W.ss...w.w....T..W
+W.a.....T...SS..aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(15,15)=32
+table_caps(15,15)=wood:24,sand:4,stone:4
+
+pos(5,15)=32
+table_caps(5,15)=wood:4,sand:24,stone:4
+
+pos(15,4)=32
+table_caps(15,4)=wood:4,sand:4,stone:24
+
+pos(3,10)=40
+table_caps(3,10)=wood:16,sand:20,stone:4
+
+pos(9,3)=32
+table_caps(9,3)=wood:12,sand:16,stone:4
+
+pos(16,15)=4
+pos(3,4)=4
+pos(11,8)=4
+pos(6,12)=4
+pos(14,16)=4
+pos(4,4)=4
+pos(11,10)=4
+pos(6,11)=4
+pos(14,12)=4
+pos(3,15)=4
+pos(10,4)=4
+pos(4,14)=4
+pos(14,8)=4
+pos(5,12)=4
+pos(16,14)=4
+pos(8,4)=4
+pos(4,12)=4
+pos(7,16)=4
+pos(6,8)=4
+pos(13,3)=4
+pos(4,11)=4
+pos(8,16)=4
+pos(5,8)=4
+pos(14,3)=4
+pos(3,12)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v41
+objective: Soft offset blockers keep Gemini paths short while making nearest visible tables unreliable.
+scoring:
+    wood: 32
+    sand: 36
+    stone: 32

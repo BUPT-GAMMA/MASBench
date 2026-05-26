@@ -1,0 +1,302 @@
+{
+  "map": {
+    "width": 15,
+    "height": 15,
+    "agents": [
+      {
+        "pos": [
+          3,
+          13
+        ],
+        "name": "agent1"
+      },
+      {
+        "pos": [
+          13,
+          13
+        ],
+        "name": "agent2"
+      },
+      {
+        "pos": [
+          3,
+          3
+        ],
+        "name": "agent3"
+      },
+      {
+        "pos": [
+          13,
+          3
+        ],
+        "name": "agent4"
+      }
+    ],
+    "elements": [
+      {
+        "type": "stone",
+        "pos": [
+          5,
+          13
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          13
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          9,
+          13
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          12
+        ],
+        "capacity": 18,
+        "type_caps": {
+          "wood": 2,
+          "sand": 12,
+          "stone": 4
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          12
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          12,
+          12
+        ],
+        "capacity": 18,
+        "type_caps": {
+          "wood": 12,
+          "sand": 2,
+          "stone": 4
+        }
+      },
+      {
+        "type": "wood",
+        "pos": [
+          3,
+          11
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "sand",
+        "pos": [
+          13,
+          11
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          10
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          10
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          10
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          10
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          9
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          8,
+          8
+        ],
+        "capacity": 54,
+        "type_caps": {
+          "wood": 18,
+          "sand": 18,
+          "stone": 18
+        }
+      },
+      {
+        "type": "stone",
+        "pos": [
+          3,
+          7
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          7
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          7
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          13,
+          7
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          6
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          3,
+          5
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "stone",
+        "pos": [
+          13,
+          5
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          4
+        ],
+        "capacity": 20,
+        "type_caps": {
+          "wood": 4,
+          "sand": 14,
+          "stone": 2
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          4
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          12,
+          4
+        ],
+        "capacity": 18,
+        "type_caps": {
+          "wood": 3,
+          "sand": 3,
+          "stone": 12
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          3
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          9,
+          3
+        ],
+        "capacity": 12
+      }
+    ],
+    "agent_config": {
+      "item_number": 4,
+      "view_size": 4,
+      "communication_size": 1000,
+      "agent_number": 4
+    }
+  },
+  "task": {
+    "name": "15x15_v38",
+    "objective": "A strong central vault beats nearby skewed decoys, so memory and gated table-capacity facts should separate from local base play.",
+    "scoring": {
+      "wood": 36,
+      "sand": 36,
+      "stone": 36
+    }
+  }
+}

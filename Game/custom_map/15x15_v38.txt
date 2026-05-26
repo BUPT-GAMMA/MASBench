@@ -1,0 +1,55 @@
+WWWWWWWWWWWWWWW
+W.............W
+W.a.S..Ws...a.W
+W..T...W...T..W
+W.w.........s.W
+W....WW.WW....W
+W....W...W....W
+W......T......W
+W.S..W...W..w.W
+W....WW.WW....W
+W.s.........S.W
+W..T...W...T..W
+W.a....Ww...a.W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(12,12)=18
+table_caps(12,12)=wood:12,sand:2,stone:4
+
+pos(4,12)=18
+table_caps(4,12)=wood:2,sand:12,stone:4
+
+pos(8,8)=54
+table_caps(8,8)=wood:18,sand:18,stone:18
+
+pos(12,4)=18
+table_caps(12,4)=wood:3,sand:3,stone:12
+
+pos(4,4)=20
+table_caps(4,4)=wood:4,sand:14,stone:2
+
+pos(9,13)=12
+pos(13,11)=12
+pos(3,5)=12
+pos(13,7)=12
+pos(3,11)=12
+pos(9,3)=12
+pos(5,13)=12
+pos(3,7)=12
+pos(13,5)=12
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v38
+objective: A strong central vault beats nearby skewed decoys, so memory and gated table-capacity facts should separate from local base play.
+scoring:
+    wood: 36
+    sand: 36
+    stone: 36

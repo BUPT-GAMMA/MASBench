@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W.............W
+W.as.W...W.sa.W
+Ww..TW.sSWT..wW
+W...W..W..W...W
+W.s...S.w...s.W
+W....w........W
+W.....WTW.....W
+W.............W
+W..........s..W
+W.w.WW.W.WW.w.W
+WS..TW...WT..SW
+W.a....s.w..a.W
+W...S.....S...W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(11,12)=35
+table_caps(11,12)=wood:25,sand:5,stone:5
+
+pos(5,12)=35
+table_caps(5,12)=wood:5,sand:25,stone:5
+
+pos(11,4)=35
+table_caps(11,4)=wood:5,sand:5,stone:25
+
+pos(5,4)=40
+table_caps(5,4)=wood:15,sand:20,stone:5
+
+pos(8,8)=25
+table_caps(8,8)=wood:10,sand:5,stone:10
+
+pos(12,13)=5
+pos(4,13)=5
+pos(8,12)=5
+pos(13,10)=5
+pos(3,10)=5
+pos(12,6)=5
+pos(8,3)=5
+pos(14,12)=5
+pos(2,12)=5
+pos(9,10)=5
+pos(6,9)=5
+pos(13,5)=5
+pos(3,5)=5
+pos(10,3)=5
+pos(9,12)=5
+pos(7,10)=5
+pos(14,4)=5
+pos(2,4)=5
+pos(11,2)=5
+pos(5,2)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v25
+objective: Open pockets keep movement legible while skewed table capacity makes routed table facts useful.
+scoring:
+    wood: 35
+    sand: 35
+    stone: 30

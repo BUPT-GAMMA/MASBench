@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Wa...s.w.......a.W
+W.w.S.S....s...s.W
+W..T..........T..W
+W..WWWW...WWWW...W
+W......w..S....w.W
+W..s.......S.....W
+W......s.Tw......W
+W........a..w..s.W
+W.w...........w..W
+W.S...........s..W
+W..WWWW...WWWW...W
+W..T.........ST..W
+W..s...S...w.....W
+Wa............Sa.W
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(4,14)=32
+table_caps(4,14)=wood:4,sand:24,stone:4
+
+pos(15,14)=32
+table_caps(15,14)=wood:24,sand:4,stone:4
+
+pos(4,5)=32
+table_caps(4,5)=wood:4,sand:4,stone:24
+
+pos(15,5)=40
+table_caps(15,5)=wood:20,sand:16,stone:4
+
+pos(10,10)=20
+table_caps(10,10)=wood:8,sand:4,stone:8
+
+pos(3,15)=4
+pos(16,12)=4
+pos(11,10)=4
+pos(8,12)=4
+pos(3,8)=4
+pos(15,8)=4
+pos(12,4)=4
+pos(8,16)=4
+pos(13,9)=4
+pos(16,15)=4
+pos(4,4)=4
+pos(8,10)=4
+pos(15,7)=4
+pos(6,16)=4
+pos(12,15)=4
+pos(4,11)=4
+pos(16,9)=4
+pos(5,15)=4
+pos(14,5)=4
+pos(11,12)=4
+pos(8,4)=4
+pos(7,15)=4
+pos(12,11)=4
+pos(3,7)=4
+pos(15,3)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v32
+objective: Shallow side bays add travel overhead without reintroducing long corridor failures.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

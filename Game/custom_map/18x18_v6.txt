@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W.....W....W.....W
+WaS..s.....WS...aW
+W...T.W......T...W
+W.w...W....W...s.W
+W.....WS...W.....W
+W.w........W.S.s.W
+W....sW.a...w....W
+W.....W....W.....W
+W.....W.WW.W.w...W
+W.......Ts.W.....W
+W.sSS.W.sw.......W
+W.....W....W..S..W
+W.s...W..w.W...w.W
+W...T......W.T...W
+Wa....W.....sS.waW
+W.....W....W.....W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(14,4)=36
+table_caps(14,4)=wood:8,sand:20,stone:8
+
+pos(5,4)=40
+table_caps(5,4)=wood:24,sand:8,stone:8
+
+pos(14,15)=40
+table_caps(14,15)=wood:8,sand:8,stone:24
+
+pos(5,15)=48
+table_caps(5,15)=wood:16,sand:24,stone:8
+
+pos(9,8)=24
+table_caps(9,8)=wood:8,sand:8,stone:8
+
+pos(16,3)=4
+pos(3,14)=4
+pos(10,7)=4
+pos(13,11)=4
+pos(16,5)=4
+pos(3,12)=4
+pos(10,5)=4
+pos(14,9)=4
+pos(3,5)=4
+pos(16,14)=4
+pos(9,7)=4
+pos(6,11)=4
+pos(3,7)=4
+pos(16,12)=4
+pos(10,8)=4
+pos(6,16)=4
+pos(13,3)=4
+pos(14,3)=4
+pos(5,7)=4
+pos(14,12)=4
+pos(3,16)=4
+pos(15,6)=4
+pos(4,7)=4
+pos(13,16)=4
+pos(8,13)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v6
+objective: Twin corridors increase travel overhead while small piles avoid repeated pickup traps.
+scoring:
+    wood: 32
+    sand: 36
+    stone: 32

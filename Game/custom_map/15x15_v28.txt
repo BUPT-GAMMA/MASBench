@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W..sw.........W
+W.a....S....a.W
+Ws.T.W...W.T.sW
+W.w....W....w.W
+W....W...W....W
+W..........S..W
+W.....WTW.....W
+W.....w.......W
+W...S.....S...W
+W....WsWwW....W
+WS..w.....w.sSW
+W.aT.W.SsW.Ta.W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(12,3)=35
+table_caps(12,3)=wood:25,sand:5,stone:5
+
+pos(4,3)=35
+table_caps(4,3)=wood:5,sand:5,stone:25
+
+pos(12,12)=35
+table_caps(12,12)=wood:5,sand:25,stone:5
+
+pos(4,12)=40
+table_caps(4,12)=wood:15,sand:5,stone:20
+
+pos(8,8)=25
+table_caps(8,8)=wood:10,sand:10,stone:5
+
+pos(14,4)=5
+pos(2,4)=5
+pos(8,3)=5
+pos(11,6)=5
+pos(5,6)=5
+pos(12,9)=5
+pos(8,13)=5
+pos(11,4)=5
+pos(5,4)=5
+pos(9,5)=5
+pos(7,7)=5
+pos(13,11)=5
+pos(3,11)=5
+pos(5,14)=5
+pos(13,4)=5
+pos(9,3)=5
+pos(7,5)=5
+pos(14,12)=5
+pos(2,12)=5
+pos(4,14)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v28
+objective: Offset ribs change the visual layout but keep enough gaps for Gemini to avoid corridor lock-in.
+scoring:
+    wood: 35
+    sand: 30
+    stone: 35

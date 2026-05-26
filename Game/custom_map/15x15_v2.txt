@@ -1,0 +1,55 @@
+WWWWWWWWWWWWWWW
+W.............W
+W.a...wW..S.a.W
+W..T...W...T..W
+W.w.........s.W
+W....WW.WW....W
+W....W...W....W
+W......T......W
+W.s..W...W..S.W
+W....WW.WW....W
+W.S.........w.W
+W..T...W...T..W
+W.a...sW....a.W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(8,8)=54
+table_caps(8,8)=wood:18,sand:18,stone:18
+
+pos(4,12)=16
+table_caps(4,12)=wood:2,sand:12,stone:2
+
+pos(12,12)=16
+table_caps(12,12)=wood:12,sand:2,stone:2
+
+pos(4,4)=16
+table_caps(4,4)=wood:2,sand:2,stone:12
+
+pos(12,4)=16
+table_caps(12,4)=wood:12,sand:2,stone:2
+
+pos(3,11)=14
+pos(13,5)=14
+pos(7,13)=14
+pos(13,11)=14
+pos(3,7)=14
+pos(7,3)=14
+pos(3,5)=14
+pos(13,7)=14
+pos(11,13)=14
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v2
+objective: Share gate and table-capacity information so carriers use the central vault instead of low-capacity corner decoys.
+scoring:
+    wood: 36
+    sand: 36
+    stone: 36

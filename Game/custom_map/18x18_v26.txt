@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W.a........sw...aW
+W...Ts......wT.s.W
+W.w....WWWW...S..W
+W.s....S...S.....W
+W..s..S.....s..s.W
+W..WW...T....WW..W
+W......s..w...w..W
+W.w......a.......W
+W..WW........WW..W
+W..w...........S.W
+W...S..........w.W
+W..S..s..........W
+W...T..WWWW.ST...W
+W.a.............aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(14,15)=32
+table_caps(14,15)=wood:24,sand:4,stone:4
+
+pos(5,15)=32
+table_caps(5,15)=wood:4,sand:24,stone:4
+
+pos(14,4)=32
+table_caps(14,4)=wood:4,sand:4,stone:24
+
+pos(5,4)=40
+table_caps(5,4)=wood:16,sand:20,stone:4
+
+pos(9,11)=28
+table_caps(9,11)=wood:8,sand:8,stone:12
+
+pos(16,15)=4
+pos(3,13)=4
+pos(8,10)=4
+pos(13,12)=4
+pos(16,12)=4
+pos(4,12)=4
+pos(7,5)=4
+pos(12,16)=4
+pos(6,15)=4
+pos(3,14)=4
+pos(16,6)=4
+pos(11,10)=4
+pos(4,7)=4
+pos(13,16)=4
+pos(13,15)=4
+pos(15,10)=4
+pos(3,9)=4
+pos(15,14)=4
+pos(5,6)=4
+pos(8,13)=4
+pos(13,4)=4
+pos(12,13)=4
+pos(7,12)=4
+pos(16,7)=4
+pos(4,5)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v26
+objective: Short middle bands create detours and table-selection pressure without hiding resources for too long.
+scoring:
+    wood: 32
+    sand: 36
+    stone: 32

@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W......S...w..W
+W.a.W.s...W.a.W
+Ws.....T....S.W
+W.S.w.WWW....sW
+W...........w.W
+W..T.......W..W
+W....W.T.W....W
+W..W.......T..W
+W.w..WS.sWS...W
+W.....WWW.s...W
+WS.ws..T...w.SW
+W.a.W...w.W.a.W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(8,4)=34
+table_caps(8,4)=wood:5,sand:4,stone:25
+
+pos(12,7)=34
+table_caps(12,7)=wood:25,sand:4,stone:5
+
+pos(8,12)=34
+table_caps(8,12)=wood:4,sand:25,stone:5
+
+pos(4,9)=35
+table_caps(4,9)=wood:18,sand:5,stone:12
+
+pos(8,8)=28
+table_caps(8,8)=wood:8,sand:12,stone:8
+
+pos(4,4)=5
+pos(12,4)=5
+pos(9,3)=5
+pos(3,6)=5
+pos(13,10)=5
+pos(5,11)=5
+pos(12,14)=5
+pos(2,4)=5
+pos(14,4)=5
+pos(7,6)=5
+pos(11,6)=5
+pos(3,11)=5
+pos(13,12)=5
+pos(8,14)=5
+pos(5,4)=5
+pos(11,5)=5
+pos(9,6)=5
+pos(2,12)=5
+pos(14,11)=5
+pos(7,13)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v45
+objective: A shifted center ring delays table certainty just enough for routed facts to matter without creating Gemini corridor failures.
+scoring:
+    wood: 35
+    sand: 30
+    stone: 35

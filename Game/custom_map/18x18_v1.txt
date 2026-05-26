@@ -1,0 +1,58 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Wa.T.......S....aW
+W.w....WW....T.s.W
+W................W
+WWW.WWWW.WWWW.WWWW
+W....W.....W.....W
+W....W...s.W.....W
+W.WW.W.........T.W
+W.T.....a..W.....W
+W....W.w...WS.WW.W
+W....W.....W.....W
+WWWW.WWWW.WWWW.WWW
+W................W
+W.s....WW......w.W
+Wa...S..T.......aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(4,16)=30
+table_caps(4,16)=wood:4,sand:0,stone:18
+
+pos(14,15)=30
+table_caps(14,15)=wood:18,sand:8,stone:4
+
+pos(3,9)=30
+table_caps(3,9)=wood:8,sand:4,stone:18
+
+pos(16,10)=30
+table_caps(16,10)=wood:4,sand:18,stone:8
+
+pos(9,3)=38
+table_caps(9,3)=wood:18,sand:12,stone:8
+
+pos(3,15)=20
+pos(16,4)=18
+pos(8,8)=12
+pos(16,15)=20
+pos(3,4)=18
+pos(10,11)=12
+pos(12,16)=18
+pos(13,8)=14
+pos(6,3)=16
+
+# AGENT
+item_number: 4
+view_size: 5
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v1
+objective: Coordinate across staggered lanes where early visible resources need remote compatible tables.
+scoring:
+    wood: 42
+    sand: 42
+    stone: 42

@@ -1,0 +1,71 @@
+WWWWWWWWWWWWWWWWWW
+W.......W........W
+Wa...sw.W.......aW
+W.w.T...W..s.T.s.W
+W.....S.W........W
+W..S......S......W
+W.w.WW..W..S...w.W
+W..s....W........W
+W......sWaw.w....W
+WWWW.WWW.WWW.WWWWW
+W.......W......s.W
+W.......W.....s..W
+W.Sw....W...WWS..W
+W................W
+W...T...W....T.w.W
+Was..S..W..w..S.aW
+W.......W........W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(5,15)=28
+table_caps(5,15)=wood:0,sand:20,stone:8
+
+pos(14,15)=32
+table_caps(14,15)=wood:24,sand:0,stone:8
+
+pos(5,4)=32
+table_caps(5,4)=wood:8,sand:0,stone:24
+
+pos(14,4)=32
+table_caps(14,4)=wood:12,sand:20,stone:0
+
+pos(3,15)=4
+pos(16,4)=4
+pos(11,10)=4
+pos(4,6)=4
+pos(3,12)=4
+pos(16,12)=4
+pos(12,3)=4
+pos(7,16)=4
+pos(13,10)=4
+pos(16,15)=4
+pos(3,3)=4
+pos(8,10)=4
+pos(15,7)=4
+pos(6,16)=4
+pos(12,15)=4
+pos(4,11)=4
+pos(16,8)=4
+pos(4,13)=4
+pos(15,6)=4
+pos(11,13)=4
+pos(6,3)=4
+pos(7,14)=4
+pos(12,12)=4
+pos(3,6)=4
+pos(15,3)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v33
+objective: Small resource piles remove repeated pickup traps while skewed tables make routed table facts useful.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

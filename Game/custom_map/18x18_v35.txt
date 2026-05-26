@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Wa....s.........aW
+W..w..w.......s..W
+W...T...WW...T...W
+W.w...S...S....s.W
+W..S..W....Ws....W
+W..s....s.wS...w.W
+W........T.......W
+W........a.......W
+W............s...W
+W..w..W....W..S..W
+W.S...........w..W
+W...T........T...W
+W.s..S..WWs......W
+Wa.........w..S.aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(5,14)=52
+table_caps(5,14)=wood:12,sand:28,stone:12
+
+pos(14,14)=52
+table_caps(14,14)=wood:28,sand:12,stone:12
+
+pos(5,5)=48
+table_caps(5,5)=wood:12,sand:8,stone:28
+
+pos(14,5)=60
+table_caps(14,5)=wood:20,sand:28,stone:12
+
+pos(10,10)=76
+table_caps(10,10)=wood:24,sand:28,stone:24
+
+pos(4,15)=4
+pos(15,6)=4
+pos(11,11)=4
+pos(4,7)=4
+pos(3,13)=4
+pos(16,11)=4
+pos(12,3)=4
+pos(7,15)=4
+pos(15,15)=4
+pos(3,4)=4
+pos(9,11)=4
+pos(14,8)=4
+pos(16,13)=4
+pos(4,11)=4
+pos(11,4)=4
+pos(7,16)=4
+pos(13,12)=4
+pos(4,12)=4
+pos(15,7)=4
+pos(11,13)=4
+pos(6,4)=4
+pos(7,13)=4
+pos(12,11)=4
+pos(3,6)=4
+pos(15,3)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v35
+objective: A compact courtyard keeps the central table useful while corner tables stay type-skewed.
+scoring:
+    wood: 32
+    sand: 36
+    stone: 32

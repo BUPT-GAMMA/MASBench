@@ -1,0 +1,55 @@
+WWWWWWWWWWWWWWW
+W.............W
+W.a..STW...a..W
+W..s...W..w...W
+W.............W
+WWW.WWW.WWW.WWW
+W.............W
+W.TS.w.T..sT..W
+W.............W
+WWW.WWW.WWW.WWW
+W.............W
+W..w...Ws.S...W
+W.a...TW...a..W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(7,3)=30
+table_caps(7,3)=wood:20,sand:6,stone:4
+
+pos(7,13)=30
+table_caps(7,13)=wood:4,sand:20,stone:6
+
+pos(3,8)=32
+table_caps(3,8)=wood:8,sand:8,stone:16
+
+pos(12,8)=32
+table_caps(12,8)=wood:4,sand:8,stone:20
+
+pos(8,8)=42
+table_caps(8,8)=wood:14,sand:14,stone:14
+
+pos(4,4)=12
+pos(6,8)=12
+pos(11,12)=12
+pos(4,8)=12
+pos(11,4)=12
+pos(6,13)=12
+pos(9,4)=12
+pos(11,8)=12
+pos(4,12)=12
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v41
+objective: Short bottlenecks expose local resources while hiding which spoke table still accepts the carried type.
+scoring:
+    wood: 36
+    sand: 36
+    stone: 36

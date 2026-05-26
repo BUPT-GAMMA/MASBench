@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W.a.......s.w...aW
+W.w...w....S.S.s.W
+W..T..........T..W
+W...WWWW...WWWW..W
+W.s....S..s......W
+W.....S..W....w..W
+W......sT.w......W
+W.w..s..a........W
+W..s....W......s.W
+W..w...........S.W
+W...WWWW...WWWW..W
+W..TS.........T..W
+W.....s...S...w..W
+W.aS............aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(15,14)=32
+table_caps(15,14)=wood:24,sand:4,stone:4
+
+pos(4,14)=32
+table_caps(4,14)=wood:4,sand:24,stone:4
+
+pos(15,5)=32
+table_caps(15,5)=wood:4,sand:4,stone:24
+
+pos(4,5)=40
+table_caps(4,5)=wood:16,sand:20,stone:4
+
+pos(9,10)=20
+table_caps(9,10)=wood:4,sand:8,stone:8
+
+pos(16,15)=4
+pos(3,12)=4
+pos(8,10)=4
+pos(11,12)=4
+pos(16,8)=4
+pos(4,8)=4
+pos(7,4)=4
+pos(11,16)=4
+pos(6,9)=4
+pos(3,15)=4
+pos(15,4)=4
+pos(11,10)=4
+pos(4,7)=4
+pos(13,16)=4
+pos(7,15)=4
+pos(15,11)=4
+pos(3,9)=4
+pos(14,15)=4
+pos(5,5)=4
+pos(8,12)=4
+pos(11,4)=4
+pos(12,15)=4
+pos(7,11)=4
+pos(16,7)=4
+pos(4,3)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v46
+objective: Shallow bays add enough travel cost to preserve headroom without confusing path choice.
+scoring:
+    wood: 32
+    sand: 36
+    stone: 32

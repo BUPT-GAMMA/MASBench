@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W.aS..w....S....aW
+W....T......T....W
+W...WW......WW.s.W
+W.wSW........W...W
+W..s....WW.....w.W
+W.s..w.........S.W
+W.......a........W
+W......wT.s......W
+W.............s..W
+W.....S.WW....w..W
+W..wW..S...w.WS..W
+W...WW.....SWW...W
+W.s..T.s....T..w.W
+W.a.........s...aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(13,4)=32
+table_caps(13,4)=wood:4,sand:24,stone:4
+
+pos(6,4)=32
+table_caps(6,4)=wood:24,sand:4,stone:4
+
+pos(13,15)=32
+table_caps(13,15)=wood:4,sand:4,stone:24
+
+pos(6,15)=40
+table_caps(6,15)=wood:20,sand:16,stone:4
+
+pos(9,9)=12
+table_caps(9,9)=wood:4,sand:4,stone:4
+
+pos(16,4)=4
+pos(4,6)=4
+pos(8,9)=4
+pos(15,7)=4
+pos(16,12)=4
+pos(3,13)=4
+pos(7,16)=4
+pos(12,6)=4
+pos(6,11)=4
+pos(3,4)=4
+pos(16,14)=4
+pos(11,9)=4
+pos(4,12)=4
+pos(13,3)=4
+pos(8,4)=4
+pos(15,8)=4
+pos(3,11)=4
+pos(15,6)=4
+pos(4,13)=4
+pos(8,6)=4
+pos(12,16)=4
+pos(12,5)=4
+pos(7,7)=4
+pos(16,11)=4
+pos(4,16)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v27
+objective: Inward tables and one-load off-type caps reduce easy local scoring while preserving short routes.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

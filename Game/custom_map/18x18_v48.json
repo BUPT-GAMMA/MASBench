@@ -1,0 +1,535 @@
+{
+  "map": {
+    "width": 18,
+    "height": 18,
+    "agents": [
+      {
+        "pos": [
+          2,
+          16
+        ],
+        "name": "agent1"
+      },
+      {
+        "pos": [
+          17,
+          16
+        ],
+        "name": "agent2"
+      },
+      {
+        "pos": [
+          10,
+          10
+        ],
+        "name": "agent3"
+      },
+      {
+        "pos": [
+          2,
+          3
+        ],
+        "name": "agent4"
+      },
+      {
+        "pos": [
+          17,
+          3
+        ],
+        "name": "agent5"
+      }
+    ],
+    "elements": [
+      {
+        "type": "wood",
+        "pos": [
+          5,
+          17
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "stone",
+        "pos": [
+          4,
+          16
+        ],
+        "capacity": 11
+      },
+      {
+        "type": "sand",
+        "pos": [
+          5,
+          16
+        ],
+        "capacity": 17
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          16
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          9,
+          15
+        ],
+        "capacity": 16
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          15
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          12,
+          15
+        ],
+        "capacity": 9
+      },
+      {
+        "type": "table",
+        "pos": [
+          9,
+          14
+        ],
+        "capacity": 36,
+        "type_caps": {
+          "wood": 12,
+          "sand": 12,
+          "stone": 12
+        }
+      },
+      {
+        "type": "sand",
+        "pos": [
+          15,
+          14
+        ],
+        "capacity": 9
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          13
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          16,
+          13
+        ],
+        "capacity": 14
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          12
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          12
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          12
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          12
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          13,
+          12
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          13,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          3,
+          10
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          4,
+          10
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          12,
+          10
+        ],
+        "capacity": 13
+      },
+      {
+        "type": "table",
+        "pos": [
+          15,
+          10
+        ],
+        "capacity": 36,
+        "type_caps": {
+          "wood": 12,
+          "sand": 12,
+          "stone": 12
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          3,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          4,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          5,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          9
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          10,
+          9
+        ],
+        "capacity": 36,
+        "type_caps": {
+          "wood": 12,
+          "sand": 12,
+          "stone": 12
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          14,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          15,
+          9
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          16,
+          9
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          8
+        ],
+        "capacity": 36,
+        "type_caps": {
+          "wood": 12,
+          "sand": 12,
+          "stone": 12
+        }
+      },
+      {
+        "type": "sand",
+        "pos": [
+          11,
+          8
+        ],
+        "capacity": 10
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          7
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          7
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          7
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          11,
+          7
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          7
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          13,
+          7
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          16,
+          7
+        ],
+        "capacity": 14
+      },
+      {
+        "type": "stone",
+        "pos": [
+          17,
+          7
+        ],
+        "capacity": 17
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          6
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          9,
+          6
+        ],
+        "capacity": 10
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          13,
+          6
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          8,
+          5
+        ],
+        "capacity": 36,
+        "type_caps": {
+          "wood": 12,
+          "sand": 12,
+          "stone": 12
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          5
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          5,
+          4
+        ],
+        "capacity": 10
+      },
+      {
+        "type": "wood",
+        "pos": [
+          6,
+          4
+        ],
+        "capacity": 15
+      },
+      {
+        "type": "wood",
+        "pos": [
+          8,
+          4
+        ],
+        "capacity": 15
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          4
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          16,
+          4
+        ],
+        "capacity": 11
+      },
+      {
+        "type": "sand",
+        "pos": [
+          17,
+          4
+        ],
+        "capacity": 8
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          3
+        ]
+      }
+    ],
+    "agent_config": {
+      "item_number": 3,
+      "view_size": 5,
+      "communication_size": 1000,
+      "agent_number": 5
+    }
+  },
+  "task": {
+    "name": "18x18_v48",
+    "objective": "Collect all resources and bring them to the workbench. stone need 30 points, sand need 44 points, wood need 30 points.",
+    "scoring": {
+      "stone": 30,
+      "sand": 44,
+      "wood": 30
+    }
+  }
+}

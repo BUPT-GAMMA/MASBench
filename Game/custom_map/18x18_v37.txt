@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W.....W....W.....W
+Waw.Ss.....W....aW
+W...T.W......T...W
+W.w...W.w..W...s.W
+W..S..W....W.....W
+W.......ws.W.SSs.W
+W.....W.s........W
+W...w.W..T.W.....W
+W.....W....W.....W
+W....w...a.Ws....W
+W.s.S.W........w.W
+W.....W...SW.....W
+W.s...W....W...w.W
+W...T......W.T...W
+Wa...SW.....s..SaW
+W.....W....W.....W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(5,15)=52
+table_caps(5,15)=wood:16,sand:24,stone:12
+
+pos(14,15)=48
+table_caps(14,15)=wood:28,sand:8,stone:12
+
+pos(5,4)=48
+table_caps(5,4)=wood:12,sand:8,stone:28
+
+pos(14,4)=56
+table_caps(14,4)=wood:20,sand:28,stone:8
+
+pos(10,10)=72
+table_caps(10,10)=wood:24,sand:24,stone:24
+
+pos(3,16)=4
+pos(16,5)=4
+pos(9,12)=4
+pos(6,8)=4
+pos(3,14)=4
+pos(16,7)=4
+pos(9,14)=4
+pos(5,10)=4
+pos(16,14)=4
+pos(3,5)=4
+pos(10,12)=4
+pos(13,8)=4
+pos(16,12)=4
+pos(3,7)=4
+pos(9,11)=4
+pos(13,3)=4
+pos(6,16)=4
+pos(5,16)=4
+pos(14,12)=4
+pos(5,7)=4
+pos(16,3)=4
+pos(4,13)=4
+pos(15,12)=4
+pos(6,3)=4
+pos(11,6)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v37
+objective: Twin corridors create mild non-local table choices without forcing long maze-like moves.
+scoring:
+    wood: 32
+    sand: 36
+    stone: 32

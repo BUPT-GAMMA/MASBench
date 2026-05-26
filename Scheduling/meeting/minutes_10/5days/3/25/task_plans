@@ -1,0 +1,24 @@
+{
+    "meeting": {
+        "task": "Project weekly meeting",
+        "task_type": "meeting",
+        "duration": 2,
+        "solutions": [
+            {
+                "solution_id": 0,
+                "start_time": 140,
+                "end_time": 142
+            },
+            {
+                "solution_id": 1,
+                "start_time": 410,
+                "end_time": 412
+            },
+            {
+                "solution_id": 2,
+                "start_time": 634,
+                "end_time": 636
+            }
+        ]
+    }
+}

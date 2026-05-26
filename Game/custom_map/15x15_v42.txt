@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W.............W
+W.a.W.w.....a.W
+Ws.w...T..Sw.sW
+W...S.WWW.....W
+W...sWS.sW..w.W
+W..T..........W
+W...W..T..W...W
+W.............W
+W.w..W...W.T..W
+WS....WWW.w.s.W
+W.s....T.....SW
+W.a.....S.W.a.W
+W..w...s......W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(8,12)=32
+table_caps(8,12)=wood:24,sand:4,stone:4
+
+pos(4,9)=32
+table_caps(4,9)=wood:4,sand:24,stone:4
+
+pos(8,8)=30
+table_caps(8,8)=wood:10,sand:8,stone:12
+
+pos(12,6)=32
+table_caps(12,6)=wood:4,sand:4,stone:24
+
+pos(8,4)=34
+table_caps(8,4)=wood:18,sand:12,stone:4
+
+pos(12,12)=5
+pos(4,12)=5
+pos(7,13)=5
+pos(13,10)=5
+pos(3,6)=5
+pos(11,5)=5
+pos(4,2)=5
+pos(14,12)=5
+pos(2,12)=5
+pos(9,10)=5
+pos(5,10)=5
+pos(13,5)=5
+pos(3,4)=5
+pos(8,2)=5
+pos(11,12)=5
+pos(5,11)=5
+pos(7,10)=5
+pos(14,4)=5
+pos(2,5)=5
+pos(9,3)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v42
+objective: Window courts keep loaded paths short, but high-capacity compatible tables are offset from the nearest resource clusters.
+scoring:
+    wood: 35
+    sand: 35
+    stone: 30

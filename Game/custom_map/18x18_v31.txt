@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Wa............sa.W
+W.S..s.....w.....W
+W...T...WW...T...W
+W.......W...w.s..W
+W.w....W...W...S.W
+W.s..........Sw..W
+W...W...a..WW....W
+W..SWW...T..W....W
+W......S..ws.....W
+W....wsW...W.....W
+W.w.s....Ws....w.W
+W...T...WW...T...W
+W.....w....S...S.W
+Wa...S.........a.W
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(5,5)=32
+table_caps(5,5)=wood:4,sand:4,stone:24
+
+pos(14,5)=32
+table_caps(14,5)=wood:24,sand:4,stone:4
+
+pos(5,14)=32
+table_caps(5,14)=wood:4,sand:24,stone:4
+
+pos(14,14)=40
+table_caps(14,14)=wood:20,sand:4,stone:16
+
+pos(10,9)=12
+table_caps(10,9)=wood:4,sand:4,stone:4
+
+pos(3,6)=4
+pos(16,6)=4
+pos(11,8)=4
+pos(6,7)=4
+pos(3,12)=4
+pos(15,11)=4
+pos(12,15)=4
+pos(7,4)=4
+pos(13,13)=4
+pos(16,4)=4
+pos(3,15)=4
+pos(8,8)=4
+pos(14,11)=4
+pos(6,3)=4
+pos(12,4)=4
+pos(4,9)=4
+pos(16,12)=4
+pos(5,6)=4
+pos(15,13)=4
+pos(11,6)=4
+pos(6,15)=4
+pos(7,7)=4
+pos(12,8)=4
+pos(3,11)=4
+pos(15,16)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v31
+objective: A loose pinwheel keeps the map readable but makes correct table choice matter more than distance.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32
