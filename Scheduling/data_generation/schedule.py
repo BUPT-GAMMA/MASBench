@@ -7,20 +7,6 @@ import numpy as np
 from datetime import datetime, timedelta
 import os
 
-CHINESE_TO_ENGLISH_TRANSLATION = {
-    "运动": "exercise",
-    "学习": "study", 
-    "看电影": "watch movie",
-    "工作": "work",
-    "做家务": "do housework",
-    "会议": "meeting",
-    "购物": "shopping",
-    "阅读": "reading",
-    "休闲": "leisure",
-    "娱乐": "entertainment",
-    "放松": "relaxation",
-    "社交活动": "social activity"
-}
 class Schedule:
     def __init__(self, start_time: int, end_time: int, time_unit: str, member_id: int = 0, member_name: str = "Member0", week_day: int = 7):
         self.start_time = start_time
@@ -39,7 +25,7 @@ class Schedule:
     
     def add_tag(self, tag_type: str, tag_value):
         if tag_type not in ['week_id', 'day_of_week', 'time_of_day']:
-            raise ValueError(f"不支持的tag类型: {tag_type}")
+            raise ValueError(f"Unsupported tag type: {tag_type}")
         self.tags.append({'type': tag_type, 'value': tag_value})
     
     def get_activities_in_time_range(self, start_time: int, end_time: int) -> List[Dict]:
@@ -69,8 +55,6 @@ class Schedule:
                 del act_copy['start_time']
                 del act_copy['end_time']
             
-            if 'description' in act_copy:
-                act_copy['description'] = self._translate_description_to_english(act_copy['description'])
             # if 'description' in act_copy:
             #     del act_copy['description']
             if 'time_of_day' in act_copy:
@@ -137,27 +121,6 @@ class Schedule:
             return 24
 
     
-    def _translate_description_to_english(self, description: str) -> str:
-        if description.startswith("Busy: ") or description.startswith("Free: "):
-            prefix, chinese_text = description.split(": ", 1)
-            english_text = CHINESE_TO_ENGLISH_TRANSLATION.get(chinese_text, chinese_text)
-            return f"{prefix}: {english_text}"
-        else:
-            english_text = CHINESE_TO_ENGLISH_TRANSLATION.get(description, description)
-            if english_text != description:
-                return english_text
-            else:
-                return description
-    
-    def _get_original_chinese_description(self, description: str) -> str:
-        if description.startswith("Busy: ") or description.startswith("Free: "):
-            prefix, english_text = description.split(": ", 1)
-            for chinese, english in CHINESE_TO_ENGLISH_TRANSLATION.items():
-                if english == english_text:
-                    return f"{prefix}: {chinese}"
-            return description
-        return description
-    
     def _get_day_of_week(self, date_num: int) -> str:
         days_of_week = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
         return days_of_week[(date_num - 1) % self.week_day]
@@ -189,8 +152,8 @@ class Schedule:
     @classmethod
     def from_random(cls, start_time: int, end_time: int, time_unit: str, 
                    rest_times: Optional[Dict] = None,
-                   descriptions_busy: List[str] = ["工作", "学习", "会议", "运动", "购物", "阅读", "看电影", "做家务"],
-                   descriptions_free: List[str] = ["休闲", "娱乐", "放松", "社交活动"],
+                   descriptions_busy: List[str] = ["work", "study", "meeting", "exercise", "shopping", "reading", "watch movie", "do housework"],
+                   descriptions_free: List[str] = ["leisure", "entertainment", "relaxation", "social activity"],
                    member_id: int = 0,
                    member_name: str = "Member0") -> 'Schedule':
 
@@ -224,13 +187,13 @@ class Schedule:
         if self.time_unit == 'hours' or (isinstance(self.time_unit, str) and self.time_unit.startswith('minutes_')):
             self._create_hourly_excel(file_path, start_datetime)
         else:
-            raise ValueError(f"不支持的时间单位: {self.time_unit}")
+            raise ValueError(f"Unsupported time unit: {self.time_unit}")
             
-        print(f"日程表已保存至: {file_path}")
+        print(f"Schedule saved to: {file_path}")
     
     def _create_hourly_excel(self, file_path: str, start_datetime: datetime):
         if self.week_day > 7:
-            raise ValueError(f"week_day不能大于7")
+            raise ValueError(f"week_day cannot exceed 7")
         if self.time_unit == 'hours':
             time_interval = 60
             time_format = '%H:00'
@@ -238,9 +201,9 @@ class Schedule:
             try:
                 mu = int(self.time_unit.split('_')[1])
             except Exception:
-                raise ValueError(f"不支持的时间单位: {self.time_unit}")
+                raise ValueError(f"Unsupported time unit: {self.time_unit}")
             if mu <= 0 or 60 % mu != 0:
-                raise ValueError(f"分钟粒度必须为60的约数，当前: {mu}")
+                raise ValueError(f"Minutes per time unit must divide 60; got: {mu}")
             time_interval = mu
             time_format = '%H:%M'
         
@@ -267,9 +230,9 @@ class Schedule:
         for i in range(total_days):
             weekday_index = (start_day_index + i) % self.week_day
             week_count = i // self.week_day
-            day_of_week = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'][weekday_index]
+            day_of_week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][weekday_index]
             day = i + week_count*(7-self.week_day)+1
-            day_labels.append(f"x月{day}日 {day_of_week}")   
+            day_labels.append(f"Day {day} {day_of_week}")
 
         
         df = pd.DataFrame(index=time_labels, columns=day_labels)
@@ -295,14 +258,14 @@ class Schedule:
             
             activity_type_str = str(activity_type) if hasattr(activity_type, 'value') else str(activity_type)
             
-            original_description = self._get_original_chinese_description(description)
+            original_description = description
             
             if "REST" in activity_type_str:
-                content = f"休息: {original_description.replace('Rest: ', '')}"
+                content = f"Rest: {original_description.replace('Rest: ', '')}"
             elif "BUSY" in activity_type_str:
                 content = original_description.replace('Busy: ', '')
             elif "FREE" in activity_type_str:
-                content = f"空闲: {original_description.replace('Free: ', '')}"
+                content = f"Free: {original_description.replace('Free: ', '')}"
             else:
                 content = original_description
             
@@ -327,10 +290,10 @@ class Schedule:
                     current_day_idx += 1
 
         writer = pd.ExcelWriter(file_path, engine='openpyxl')
-        df.to_excel(writer, sheet_name='日程表')
+        df.to_excel(writer, sheet_name='Schedule')
         
         workbook = writer.book
-        worksheet = writer.sheets['日程表']
+        worksheet = writer.sheets['Schedule']
         
         for column in worksheet.columns:
             max_length = 0

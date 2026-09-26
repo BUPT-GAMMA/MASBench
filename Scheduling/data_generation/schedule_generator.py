@@ -20,7 +20,7 @@ class ScheduleGeneratorBase:
 
     
     def generate(self, rest_times: Optional[Dict] = None,
-                descriptions_busy: List[str] = ["工作", "学习", "会议", "运动", "购物", "阅读", "看电影", "做家务"],
+                descriptions_busy: List[str] = ["work", "study", "meeting", "exercise", "shopping", "reading", "watch movie", "do housework"],
                 member_id: int = 0,
                 member_name: str = "Member0",
                 busy_ratio: float = 0.8) -> Schedule:
@@ -46,19 +46,19 @@ class ScheduleGeneratorBase:
         return schedule
     
     def _get_default_rest_times(self) -> Dict:
-        raise NotImplementedError("子类必须实现这个方法")
+        raise NotImplementedError("Subclasses must implement this method")
     
     def _validate_rest_times(self, default_rest_times: Dict, rest_times: Dict) -> Dict:
-        raise NotImplementedError("子类必须实现这个方法")
+        raise NotImplementedError("Subclasses must implement this method")
     
     def _schedule_rest_times(self, schedule: Schedule, rest_times: Dict, time_slots: List[int]):
-        raise NotImplementedError("子类必须实现这个方法")
+        raise NotImplementedError("Subclasses must implement this method")
     
     def _schedule_meals_first(self, schedule: Schedule, rest_times: Dict, time_slots: List[int]):
-        raise NotImplementedError("子类必须实现这个方法")
+        raise NotImplementedError("Subclasses must implement this method")
     
     def _schedule_sleep_time(self, schedule: Schedule, rest_times: Dict, time_slots: List[int]):
-        raise NotImplementedError("子类必须实现这个方法")
+        raise NotImplementedError("Subclasses must implement this method")
     
     def _fill_remaining_slots(self, schedule: Schedule, time_slots: List[int], 
                            descriptions_busy: List[str], busy_ratio: float = 0.8) -> float:
@@ -161,7 +161,7 @@ class MinuteScheduleGeneratorBase(ScheduleGeneratorBase):
                 min_duration = self._get_min_meal_duration()
                 
                 if duration < min_duration:
-                    print(f"警告: {key}时间太短（不足半小时），已自动调整")
+                    print(f"Warning: {key} duration is less than half an hour; adjusted automatically")
                     end_time_meal = (start_time_meal + min_duration) % 24
                     value = (start_time_meal, end_time_meal)
             
@@ -177,7 +177,7 @@ class MinuteScheduleGeneratorBase(ScheduleGeneratorBase):
                 min_sleep_duration = self._get_min_sleep_duration()
                 
                 if duration < min_sleep_duration:
-                    print(f"警告: 睡眠时间太短（不足6小时），已自动调整")
+                    print(f"Warning: Sleep duration is less than 6 hours; adjusted automatically")
                     hours_to_add = self._convert_to_hours(min_sleep_duration)
                     end_time_sleep = (start_time_sleep + hours_to_add) % 24
                     value = (start_time_sleep, end_time_sleep)
@@ -187,13 +187,13 @@ class MinuteScheduleGeneratorBase(ScheduleGeneratorBase):
         return default_rest_times
     
     def _get_min_meal_duration(self) -> int:
-        raise NotImplementedError("子类必须实现这个方法")
+        raise NotImplementedError("Subclasses must implement this method")
     
     def _get_min_sleep_duration(self) -> int:
-        raise NotImplementedError("子类必须实现这个方法")
+        raise NotImplementedError("Subclasses must implement this method")
     
     def _convert_to_hours(self, time_units: int) -> float:
-        raise NotImplementedError("子类必须实现这个方法")
+        raise NotImplementedError("Subclasses must implement this method")
     
     def _get_time_of_day(self, hour_time: int) -> str:
         hour = hour_time % 24
@@ -714,4 +714,4 @@ def create_schedule_generator(time_unit: str, start_time: int, end_time: int, we
     elif time_unit == 'days':
         return DaysScheduleGenerator(start_time, end_time, week_day)
     else:
-        raise ValueError(f"不支持的时间单位: {time_unit}")
+        raise ValueError(f"Unsupported time unit: {time_unit}")

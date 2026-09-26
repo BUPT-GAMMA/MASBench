@@ -44,7 +44,7 @@ class TeamMember:
 
 
 class TeamGenerator:
-    def __init__(self, team_name: str = "默认团队"):
+    def __init__(self, team_name: str = "Default team"):
         self.team_name = team_name
         self.members = {}  # Dict[member_id, TeamMember]
         self.team_id = 0
@@ -59,7 +59,7 @@ class TeamGenerator:
             self._next_member_id = max(self._next_member_id, member_id + 1)
         
         if member_id in self.members:
-            raise ValueError(f"成员ID '{member_id}' 已存在")
+            raise ValueError(f"Member ID '{member_id}' already exists")
         
         self.members[member_id] = TeamMember(member_id, name)
         return member_id
@@ -79,16 +79,16 @@ class TeamGenerator:
         end_time: int, 
         time_unit: str,
         rest_times: Optional[Dict] = None,
-        descriptions_busy: List[str] = ["工作", "学习", "会议", "运动", "购物", "阅读", "看电影", "做家务"],
-        descriptions_free: List[str] = ["休闲", "娱乐", "放松", "社交活动"],
+        descriptions_busy: List[str] = ["work", "study", "meeting", "exercise", "shopping", "reading", "watch movie", "do housework"],
+        descriptions_free: List[str] = ["leisure", "entertainment", "relaxation", "social activity"],
         variation_level: float = 0.3
     ) -> None:
         if not self.members:
-            raise ValueError("团队中没有成员，请先添加成员")
+            raise ValueError("The team has no members; add members first")
         
         valid_time_units = ['minutes_10', 'minutes_15', 'hours']
         if time_unit not in valid_time_units:
-            raise ValueError(f"无效的时间单位: {time_unit}，有效选项: {', '.join(valid_time_units)}")
+            raise ValueError(f"Invalid time unit: {time_unit}; valid options: {', '.join(valid_time_units)}")
         
         base_schedule = Schedule.from_random(
             start_time=start_time,
@@ -158,7 +158,7 @@ class TeamGenerator:
         with open(file_path, 'r', encoding='utf-8') as f:
             team_data = json.load(f)
         
-        team_generator = cls(team_name=team_data.get("team_name", "默认团队"))
+        team_generator = cls(team_name=team_data.get("team_name", "Default team"))
         team_generator.team_id = team_data.get("team_id", 0)
         team_generator.created_at = team_data.get("created_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
         
@@ -193,7 +193,7 @@ class TeamGenerator:
         return team_generator
     
     @classmethod
-    def from_member_jsons(cls, file_paths: List[str], team_name: str = "默认团队") -> 'TeamGenerator':
+    def from_member_jsons(cls, file_paths: List[str], team_name: str = "Default team") -> 'TeamGenerator':
         team_generator = cls(team_name=team_name)
         team_generator.team_id = 0
         team_generator.created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -211,7 +211,7 @@ class TeamGenerator:
             if member_id is None or not isinstance(member_id, int) or member_id in team_generator.members:
                 member_id = max([*team_generator.members.keys(), -1]) + 1
 
-            name = data.get("name", f"成员{member_id}")
+            name = data.get("name", f"Member{member_id}")
             max_member_id = max(max_member_id, member_id)
 
             member = TeamMember(member_id, name)
@@ -241,16 +241,16 @@ class TeamGenerator:
         start_range: Optional[Tuple[int, int]] = None
     ) -> List[int]:
         if not self.members:
-            raise ValueError("团队中没有成员，请先添加成员")
+            raise ValueError("The team has no members; add members first")
         
         if required_members is None:
             required_members = list(self.members.keys())
         
         for member_id in required_members:
             if member_id not in self.members:
-                raise ValueError(f"成员ID '{member_id}' 不存在于团队中")
+                raise ValueError(f"Member ID '{member_id}' does not exist in the team")
             if not self.members[member_id].schedule:
-                raise ValueError(f"成员 '{self.members[member_id].name}' (ID: {member_id}) 没有日程表")
+                raise ValueError(f"Member '{self.members[member_id].name}' (ID: {member_id}) has no schedule")
         
         start_time = self.members[required_members[0]].schedule.start_time
         end_time = self.members[required_members[0]].schedule.end_time
@@ -264,7 +264,7 @@ class TeamGenerator:
         elif time_unit.startswith('minutes_'):
             factor = 60 // int(time_unit.split('_')[1])
         else:
-            raise ValueError(f"不支持的时间单位: {time_unit}")
+            raise ValueError(f"Unsupported time unit: {time_unit}")
         unit_per_day = 24 * factor
         
         if end <= start or duration <= 0:
@@ -324,7 +324,7 @@ class TeamGenerator:
         duration: int
     ) -> List[int]:
         if not self.members:
-            raise ValueError("团队中没有成员，请先添加成员")
+            raise ValueError("The team has no members; add members first")
 
         
         key = list(self.members.keys())[0]
@@ -338,7 +338,7 @@ class TeamGenerator:
         elif time_unit.startswith('minutes_'):
             factor = 60 // int(time_unit.split('_')[1])
         else:
-            raise ValueError(f"不支持的时间单位: {time_unit}")
+            raise ValueError(f"Unsupported time unit: {time_unit}")
         unit_per_day = 24 * factor
         day_count = (end_time - start_time) // unit_per_day 
         
@@ -391,11 +391,11 @@ class TeamGenerator:
         return free_times, free_ids
 
 def main():
-    team = TeamGenerator("开发团队")
+    team = TeamGenerator("Development team")
     
-    team.add_member("张三")
-    team.add_member("李四")
-    team.add_member("王五")
+    team.add_member("Zhang San")
+    team.add_member("Li Si")
+    team.add_member("Wang Wu")
     
     rest_times_hours = {
         'breakfast': (7, 8),
@@ -419,14 +419,14 @@ def main():
     
     team_json_path = os.path.join(output_dir, f"team_schedule_{timestamp}.json")
     team.to_json(team_json_path)
-    print(f"团队日程表已保存到: {team_json_path}")
+    print(f"Team schedule saved to: {team_json_path}")
     
     meeting_times = team.generate_meeting_times(duration=2)
     if meeting_times:
-        print(f"找到{len(meeting_times)}个可行的2小时会议时间段")
-        print(f"推荐时间：小时{meeting_times[0]}开始的2小时会议")
+        print(f"Found {len(meeting_times)} feasible 2-hour meeting slots")
+        print(f"Recommended: a 2-hour meeting starting at hour {meeting_times[0]}")
     else:
-        print("未找到所有成员都空闲的会议时间")
+        print("No meeting time found when all members are available")
 
 if __name__ == "__main__":
     main()

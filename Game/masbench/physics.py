@@ -209,7 +209,7 @@ class Mesh:
         if grid is not None:
             grid[mask != '.'] = mask[mask != '.']
         if mesh_map is not None:
-            # 修复布尔索引赋值问题 - 使用坐标遍历而不是布尔索引
+            # Use coordinate iteration to avoid boolean-index assignment issues.
             non_empty_coords = np.where(mask != '.')
             for i, j in zip(non_empty_coords[0], non_empty_coords[1]):
                 mesh_map[i, j] = self
@@ -219,7 +219,7 @@ class Mesh:
         if grid is not None:
             grid[mask != '.'] = '.'
         if mesh_map is not None:
-            # 修复布尔索引赋值问题 - 使用坐标遍历而不是布尔索引
+            # Use coordinate iteration to avoid boolean-index assignment issues.
             non_empty_coords = np.where(mask != '.')
             for i, j in zip(non_empty_coords[0], non_empty_coords[1]):
                 mesh_map[i, j] = None
@@ -311,10 +311,10 @@ class Mesh:
         # If no blockers, proceed with the move
         self.remove(grid, mesh_map)
         self.pos = (self.pos[0] + di, self.pos[1] + dj)
-        # 清除standing_on记录，因为移动后可能不再在CapacityMesh上
+        # Clear standing_on because movement may leave the CapacityMesh.
         if hasattr(self, 'standing_on'):
             self.standing_on = None
-        self.place(grid, None)  # 只更新grid，不覆盖mesh_map
+        self.place(grid, None)  # Update grid only, preserving mesh_map.
         return set() # Return empty set to indicate successful move
 
     @classmethod
@@ -331,7 +331,7 @@ class Mesh:
         # ---------------------------------------------------------------------
         # 1. Collect all nodes
         # ---------------------------------------------------------------------
-        print(f"DEBUG: [BUILD_DAG] 开始收集节点，mesh_map大小: {mesh_map.shape}")
+        print(f"DEBUG: [BUILD_DAG] Collecting nodes; mesh_map shape: {mesh_map.shape}")
         all_nodes = []
         total_meshes = 0
         none_node_count = 0
@@ -340,18 +340,18 @@ class Mesh:
                 mesh = mesh_map[i][j]
                 if mesh is not None:
                     total_meshes += 1
-                    # print(f"DEBUG: [BUILD_DAG] 位置({i}, {j}): mesh={mesh}, type={type(mesh).__name__}, name={getattr(mesh, 'name', 'NO_NAME')}")
+                    # print(f"DEBUG: [BUILD_DAG] Position ({i}, {j}): mesh={mesh}, type={type(mesh).__name__}, name={getattr(mesh, 'name', 'NO_NAME')}")
                     if hasattr(mesh, 'node'):
                         if mesh.node is None:
                             none_node_count += 1
-                            # print(f"DEBUG: [BUILD_DAG] ❌ 位置({i}, {j}): mesh.node为None! mesh类型={type(mesh).__name__}, mesh名称={getattr(mesh, 'name', 'NO_NAME')}")
+                            # print(f"DEBUG: [BUILD_DAG] ❌ Position ({i}, {j}): mesh.node is None! mesh type={type(mesh).__name__}, mesh name={getattr(mesh, 'name', 'NO_NAME')}")
                         # else:
-                            # print(f"DEBUG: [BUILD_DAG] ✅ 位置({i}, {j}): mesh.node存在, node={mesh.node}")
+                            # print(f"DEBUG: [BUILD_DAG] ✅ Position ({i}, {j}): mesh.node exists, node={mesh.node}")
                         all_nodes.append(mesh.node)
                     # else:
-                        # print(f"DEBUG: [BUILD_DAG] ❌ 位置({i}, {j}): mesh没有node属性! mesh类型={type(mesh).__name__}")
+                        # print(f"DEBUG: [BUILD_DAG] ❌ Position ({i}, {j}): mesh has no node attribute! mesh type={type(mesh).__name__}")
         
-        print(f"DEBUG: [BUILD_DAG] 节点收集完成: 总mesh数={total_meshes}, node为None的数量={none_node_count}, 有效节点数={len([n for n in all_nodes if n is not None])}")
+        print(f"DEBUG: [BUILD_DAG] Node collection complete: meshes={total_meshes}, null_nodes={none_node_count}, valid_nodes={len([n for n in all_nodes if n is not None])}")
 
         # If there are no nodes, return directly
         if not all_nodes:
@@ -473,36 +473,36 @@ class Mesh:
             for mesh in (node.data if isinstance(node.data, set) else {node.data}):
                 mesh.remove(grid, mesh_map)
                 mesh.pos = mesh.pos[0] + di, mesh.pos[1] + dj
-                # 清除standing_on记录，因为物理引擎移动后可能不再在CapacityMesh上
+                # Clear standing_on because physics movement may leave the CapacityMesh.
                 if hasattr(mesh, 'standing_on'):
                     mesh.standing_on = None
         for node in nodes:
             for mesh in (node.data if isinstance(node.data, set) else {node.data}):
-                mesh.place(grid, None)  # 只更新grid，不覆盖mesh_map
+                mesh.place(grid, None)  # Update grid only, preserving mesh_map.
 
     def __repr__(self):
         return str(self.name)
 
 class CapacityMesh(Mesh):
-    """一个具有容量且可被穿越的实体，用于食物和巢穴。"""
+    """A traversable entity with capacity, used for food and nests."""
     def __init__(self, pos, shape, static, name='', capacity=20):
         super().__init__(pos, shape, static, name=name)
         self.capacity = capacity
-        # 移除 mass 设置，因为移动逻辑已经修改，不再依赖 mass=0
+        # Remove the mass setting; movement no longer depends on mass=0.
 
     def is_depleted(self):
-        """检查容量是否耗尽"""
+        """Check whether capacity is depleted."""
         return self.capacity <= 0
 
     def get_display_name(self):
-        """获取用于视野显示的带容量信息的名称"""
-        # 对于草地(G)和森林(F)等静态地形，直接显示符号
+        """Return the view display name with capacity information."""
+        # Static terrain such as grass (G) and forest (F) displays its symbol directly.
         if self.name in ['G', 'F']:
             return self.name
         if self.is_depleted():
-            return "."  # 容量耗尽时显示为点
+            return "."  # Display a dot when capacity is depleted.
         return f"{self.name}({self.capacity})"
 
     def __repr__(self):
-        """保持原有的简洁对象表示，用于调试和日志"""
+        """Preserve the concise object representation for debugging and logging."""
         return f"CapacityMesh('{self.name}', capacity={self.capacity})"

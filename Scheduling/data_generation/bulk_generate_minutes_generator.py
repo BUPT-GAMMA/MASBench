@@ -29,11 +29,11 @@ def _minutes_unit_type(x: str) -> int:
     try:
         v = int(x)
     except ValueError:
-        raise argparse.ArgumentTypeError('minutes-unit 必须为整数')
+        raise argparse.ArgumentTypeError('minutes-unit must be an integer')
     if v <= 0:
-        raise argparse.ArgumentTypeError('minutes-unit 必须为正整数')
+        raise argparse.ArgumentTypeError('minutes-unit must be a positive integer')
     if 60 % v != 0:
-        raise argparse.ArgumentTypeError('minutes-unit 必须是 60 的约数，例如 5/10/12/15/20/30/60')
+        raise argparse.ArgumentTypeError('minutes-unit must divide 60, e.g. 5/10/12/15/20/30/60')
     return v
 
 
@@ -137,39 +137,39 @@ def generate_one_scenario(args, attempt_index: int) -> tuple[str, int]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="批量分钟粒度（Agent Tag）meeting 生成器，参数与 tagged_data_generator 兼容，额外支持 --target-count"
+        description="Batch minute-resolution meeting generator with agent tags; compatible with tagged_data_generator and adds --target-count"
     )
 
-    parser.add_argument('--days', type=int, default=5, help='生成天数（默认 5）')
-    parser.add_argument('--minutes-unit', type=_minutes_unit_type, default=10, help='分钟粒度（每单位分钟），须为 60 的约数（默认 10）')
-    parser.add_argument('--num-agents', type=int, default=5, help='成员数量（默认 5）')
-    parser.add_argument('--busy-ratios', type=str, default='0.85,0.8,0.75', help='忙碌比例候选列表，逗号分隔（默认 0.85,0.8,0.75）')
-    parser.add_argument('--free-ratio-target', type=float, default=0.85, help='在所有 Tag windows 内删除 BUSY 的比例（默认 0.85）')
-    parser.add_argument('--free-ratio-other', type=float, default=0.45, help='在 Tag windows 之外删除 BUSY 的比例（默认 0.25）')
+    parser.add_argument('--days', type=int, default=5, help='Number of days to generate (default: 5)')
+    parser.add_argument('--minutes-unit', type=_minutes_unit_type, default=10, help='Minutes per time unit; must divide 60 (default: 10)')
+    parser.add_argument('--num-agents', type=int, default=5, help='Number of members (default: 5)')
+    parser.add_argument('--busy-ratios', type=str, default='0.85,0.8,0.75', help='Comma-separated candidate busy ratios (default: 0.85,0.8,0.75)')
+    parser.add_argument('--free-ratio-target', type=float, default=0.85, help='Fraction of BUSY slots removed within all tag windows (default: 0.85)')
+    parser.add_argument('--free-ratio-other', type=float, default=0.45, help='Fraction of BUSY slots removed outside tag windows (default: 0.45)')
     parser.add_argument(
         '--outlier-prob',
         type=float,
         default=0.05,
-        help='随机生成“不采用公共 tag”的场景概率（默认 0.05）；触发时每个成员只分配 1 个随机 tag window（此时不保证收敛到 target）',
+        help='Probability of a scenario without a shared tag (default: 0.05); each member receives one random tag window, without guaranteed convergence to the target',
     )
-    parser.add_argument('--target-3-tag-prob', type=float, default=0.10, help='生成 3 个 tag window 的概率（inlier: 1个目标+2个任意；默认 0.10）')
-    parser.add_argument('--target-day', type=int, default=None, help='固定目标交集的 Day（1..days），默认随机')
+    parser.add_argument('--target-3-tag-prob', type=float, default=0.10, help='Probability of generating three tag windows (inlier: one target plus two arbitrary windows; default: 0.10)')
+    parser.add_argument('--target-day', type=int, default=None, help='Fix the target intersection day (1..days); random by default')
     parser.add_argument('--target-segment', type=str, default=None, choices=['morning', 'afternoon', 'evening'],
-                        help='固定目标交集的时间段（morning/afternoon/evening），默认随机')
+                        help='Fix the target intersection period (morning/afternoon/evening); random by default')
     # Backward-compat (meeting-only now; these are ignored if provided)
     parser.add_argument('--task-type', type=str, default=None, help=argparse.SUPPRESS)
     parser.add_argument('--duty-duration', type=int, default=None, help=argparse.SUPPRESS)
-    parser.add_argument('--meeting-duration', type=int, default=20, help='会议任务时长（分钟，默认 20）')
+    parser.add_argument('--meeting-duration', type=int, default=20, help='Meeting duration in minutes (default: 20)')
     parser.add_argument('--output-dir', type=str, default=None,
-                        help='输出根目录（默认项目根目录；真实场景目录为 meeting/minutes_x/..../candidate_num/1,2,3...）')
-    parser.add_argument('--delete-candidates', action='store_true', help='执行“候选解消解”步骤（默认不执行）')
-    parser.add_argument('--candidate-num', type=int, default=2, help='保留的候选解数量（仅在执行“候选解消解”步骤时有效，默认 2）')
+                        help='Output root (default: project root); scenarios are stored under meeting/minutes_x/..../candidate_num/1,2,3...')
+    parser.add_argument('--delete-candidates', action='store_true', help='Run candidate elimination (disabled by default)')
+    parser.add_argument('--candidate-num', type=int, default=2, help='Number of candidates to retain during candidate elimination (default: 2)')
     parser.add_argument('--protected-candidate-ratio', type=float, default=None,
-                        help='若指定，则保留的解会按该比例优先从“候选组”里选；anchored 模式候选组=落在目标窗口内的解；random-tag 模式候选组=按时间排序的后一半解')
-    parser.add_argument('--no-excel', action='store_true', help='不导出 Excel（仅保存 JSON）')
-    parser.add_argument('--seed', type=int, default=None, help='随机种子（默认无）')
+                        help='Prefer this fraction of retained solutions from the candidate group: solutions in the target window for anchored mode, or the chronologically later half for random-tag mode')
+    parser.add_argument('--no-excel', action='store_true', help='Skip Excel export; save JSON only')
+    parser.add_argument('--seed', type=int, default=None, help='Random seed (unset by default)')
 
-    parser.add_argument('--target-count', type=int, default=50, help='最终保留的场景数量（默认 50）')
+    parser.add_argument('--target-count', type=int, default=50, help='Number of scenarios to retain (default: 50)')
 
     args = parser.parse_args()
     task_type = TaskType.MEETING.value

@@ -11,9 +11,9 @@ from masbench.task import *
 from masbench.physics import Mesh, Node, CapacityMesh
 from masbench.enhanced_terrain import EnhancedCapacityMesh, Item
 from masbench.terrain_adapter import TerrainAdapter, integrate_terrain_system
-from masbench.agent import Actions  # 导入动作常量
-from masbench.coords import to_math_xy  # 坐标系转换工具（左上->左下）
-from masbench.output_logger import OutputManager  # 导入输出重定向工具
+from masbench.agent import Actions  # Action constants
+from masbench.coords import to_math_xy  # Convert top-left to bottom-left coordinates.
+from masbench.output_logger import OutputManager  # Output redirection utilities
 from masbench.mechanisms import MessageCandidate, OutgoingMessage, ParsedIncomingMessage, RoundContext
 from enum import Enum
 from typing import Dict, Tuple, Any, Optional
@@ -26,7 +26,7 @@ dirc_map = {
 }
 
 class ActionResult(Enum):
-    """动作执行结果枚举"""
+    """Action execution result enumeration."""
     SUCCESS = "success"
     FAILED_CAPACITY = "failed_capacity"
     FAILED_NO_ITEMS = "failed_no_items"
@@ -46,20 +46,20 @@ class MASEnvironment(Environment):
                  message_phase_concurrency: int | None = None,
                  explicit_interaction_enabled: bool = True,
                  auto_clamp: bool = False,
-                 # 新增：消息记忆与单轮单发
+                 # Message memory and one-message-per-round mode.
                  enable_message_memory: bool = False,
                  message_memory_k_sent: int = 3,
                  message_memory_k_recv: int = 3,
                  single_message_per_round: bool = False,
                  single_message_prompt_mode: str = 'basic',
                  ring_mode: str = 'angle_halves',
-                 # 协议V2
+                 # Protocol V2.
                  protocol_v2_enabled: bool = False,
                  protocol_v2_auto: bool = True,
                  ask_cooldown_rounds: int = 2,
                  max_items_in_message: int = 5,
                  max_tables_in_message: int = 3,
-                 # 协议V2：自由位与header限长
+                 # Protocol V2: free-text portion and header length limits.
                  proto_v2_free_enable: bool = False,
                  proto_v2_free_slot: str = 'C',
                  proto_v2_free_max: int = 150,
@@ -71,10 +71,10 @@ class MASEnvironment(Environment):
         print("DEBUG: Entered MASEnvironment.__init__")
         super().__init__(env_name, agents, logger)
 
-        # 🎯 新增: 初始化输出重定向管理器
+        # Initialize the output redirection manager.
         self.output_manager = OutputManager(log_dir="txt_logs", experiment_name=env_name)
         self.log_file_path = None
-        print(f"DEBUG: [OUTPUT_LOGGER] 输出管理器已初始化，实验名称: {env_name}")
+        print(f"DEBUG: [OUTPUT_LOGGER] Output manager initialized; experiment: {env_name}")
         self.task = task
         self.width = width
         self.height = height
@@ -95,16 +95,16 @@ class MASEnvironment(Environment):
         self.actions = {}
         self.agent_meshes = {}
         self.mesh_map = np.full_like(self.grid, None, dtype=object)
-        # 保持meshes列表用于向后兼容，但主要使用mesh_map进行管理
+        # Retain meshes for backward compatibility; use mesh_map for primary management.
         self.meshes = []
         self.max_round = max_round
         self.__grid_dtype = None
         self.seed = seed
         self.view_size = view_size
         self.communication_size = communication_size
-        # 自定义地图（可选）：如果提供，将在 reset 中按地图构建环境
+        # Optional custom map: reset builds the environment from it when provided.
         self.custom_map = custom_map
-        # 消息阶段开关与参数
+        # Message phase switches and parameters.
         self.message_phase_enabled = message_phase_enabled
         self.messages_enabled = bool(messages_enabled)
         self.mechanism_preset = str(mechanism_preset or 'base')
@@ -145,37 +145,37 @@ class MASEnvironment(Environment):
                     self.messages_enabled = False
         except Exception:
             pass
-        # 个人贡献统计（仅在PUT_DOWN到table时累计）
+        # Individual contribution statistics (accumulated only for PUT_DOWN onto a table).
         self.agent_contributions = {an: {} for an in agents}
         self.message_phase_timeout_s = message_phase_timeout_s
         self.message_phase_concurrency = message_phase_concurrency
-        # 显式交互模式（PICK_UP/PUT_DOWN 需要QTY/TYPE）
+        # Explicit interaction mode: PICK_UP/PUT_DOWN require QTY/TYPE.
         self.explicit_interaction_enabled = explicit_interaction_enabled
         self.auto_clamp = auto_clamp
-        # 新增：消息记忆与单轮单发
+        # Message memory and one-message-per-round mode.
         self.enable_message_memory = bool(enable_message_memory)
         self.message_memory_k_sent = int(message_memory_k_sent)
         self.message_memory_k_recv = int(message_memory_k_recv)
         self.single_message_per_round = bool(single_message_per_round)
         self.single_message_prompt_mode = str(single_message_prompt_mode or 'basic')
         self.ring_mode = str(ring_mode or 'angle_halves')
-        # 协议V2
+        # Protocol V2.
         self.protocol_v2_enabled = bool(protocol_v2_enabled)
         self.protocol_v2_auto = bool(protocol_v2_auto)
         self.ask_cooldown_rounds = int(ask_cooldown_rounds)
         self.max_items_in_message = int(max_items_in_message)
         self.max_tables_in_message = int(max_tables_in_message)
-        # 协议V2 自由位与长度
+        # Protocol V2 free-text portion and length.
         self.proto_v2_free_enable = bool(proto_v2_free_enable)
         self.proto_v2_free_slot = str(proto_v2_free_slot or 'C')
         self.proto_v2_free_max = int(proto_v2_free_max)
         self.proto_v2_header_max_len = int(proto_v2_header_max_len)
         try:
-            # 供最终拼接保底上限（若需要裁剪）
+            # Safety limit for final concatenation if truncation is needed.
             self.proto_v2_total_max_len = int(proto_v2_total_max_len)
         except Exception:
             self.proto_v2_total_max_len = 220
-        # 初始化消息记忆结构
+        # Initialize message memory structures.
         self.recent_msgs = {}
         for an in agents:
             try:
@@ -185,7 +185,7 @@ class MASEnvironment(Environment):
                 }
             except Exception:
                 self.recent_msgs[an] = {'sent': deque(maxlen=3), 'recv': deque(maxlen=3)}
-        # Routing 辅助结构：记录近期通信目标及已回复的提问者
+        # Routing helpers: track recent targets and questioners already answered.
         self.routing_history_len = 2
         self.routing_recent_targets = {an: deque(maxlen=self.routing_history_len) for an in agents}
         self.routing_reply_cooldown_window = max(1, self.ask_cooldown_rounds)
@@ -195,19 +195,19 @@ class MASEnvironment(Environment):
         print(f"DEBUG: [PROTO_V2] enabled={self.protocol_v2_enabled}, auto={self.protocol_v2_auto}, cooldown={self.ask_cooldown_rounds}, max_items={self.max_items_in_message}, max_tables={self.max_tables_in_message}")
         print(f"DEBUG: [PROTO_V2_FREE] enable={self.proto_v2_free_enable}, slot={self.proto_v2_free_slot}, free_max={self.proto_v2_free_max}, header_max_len={self.proto_v2_header_max_len}, total_max={self.proto_v2_total_max_len}")
 
-        # 参数验证
+        # Validate parameters.
         if communication_size < view_size:
-            print(f"WARNING: communication_size ({communication_size}) < view_size ({view_size}), 这可能不符合预期逻辑")
+            print(f"WARNING: communication_size ({communication_size}) < view_size ({view_size}); this may conflict with the intended logic")
 
-        print(f"DEBUG: MASEnvironment初始化完成 - 观测距离: {view_size}, 通信距离: {communication_size}")
+        print(f"DEBUG: MASEnvironment initialized - observation range: {view_size}, communication range: {communication_size}")
         print(f"DEBUG: [MESSAGING] enabled={self.messages_enabled}, message_phase_enabled={self.message_phase_enabled}")
 
-        # 初始化地形适配器
-        print("DEBUG: 初始化地形适配器")
+        # Initialize the terrain adapter.
+        print("DEBUG: Initializing terrain adapter")
         self.terrain_adapter = TerrainAdapter(self)
 
-        # 直接的位置-物品映射系统
-        self.position_items = {}  # {(y, x): [Item, Item, ...]} 位置到物品列表的映射
+        # Direct position-to-items mapping.
+        self.position_items = {}  # {(y, x): [Item, Item, ...]} maps positions to item lists.
 
         # init colorama
         init()
@@ -224,10 +224,10 @@ class MASEnvironment(Environment):
     def reset(self):
         print("DEBUG: Entered MASEnvironment.reset")
 
-        # 🎯 新增: 在环境重置时启动输出重定向
+        # Start output redirection when resetting the environment.
         if self.output_manager and not self.output_manager.is_redirected:
             self.log_file_path = self.output_manager.start_logging()
-            print(f"DEBUG: [OUTPUT_LOGGER] 终端输出重定向已启动，日志文件: {self.log_file_path}")
+            print(f"DEBUG: [OUTPUT_LOGGER] Terminal output redirection started; log file: {self.log_file_path}")
 
         # reset grids
         self.__grid_dtype = None
@@ -236,9 +236,9 @@ class MASEnvironment(Environment):
         self.messages = []
         self.round = 0
         self.agent_meshes = {}
-        self.meshes = []  # 重置meshes列表
-        self.position_items = {}  # 重置物品位置映射
-        # 重置通信记忆结构
+        self.meshes = []  # Reset the meshes list.
+        self.position_items = {}  # Reset the item position mapping.
+        # Reset communication memory structures.
         for an in self.agents:
             try:
                 self.recent_msgs[an]['sent'].clear()
@@ -256,23 +256,23 @@ class MASEnvironment(Environment):
                     bundle.routing.reset()
                     bundle.protocol.reset()
             except Exception as e:
-                print(f"WARNING: reset 机制状态清理失败: agent={an}, err={e}")
+                print(f"WARNING: Failed to clear mechanism state during reset: agent={an}, err={e}")
 
-        # 如果存在自定义地图，按地图构建环境；否则使用任务默认生成
+        # Build from the custom map when available; otherwise use default task generation.
         if self.custom_map is not None:
-            print("DEBUG: 检测到自定义地图，开始按JSON构建环境")
+            print("DEBUG: Custom map detected; building environment from JSON")
             self._reset_with_custom_map(self.custom_map)
         else:
             print("DEBUG: In reset, about to call task.reset()")
             self.tasks[self.task].reset(self)
 
-            # 集成地形系统 - 必须在任务创建地形之后执行
-            print("DEBUG: 集成增强地形系统")
+            # Integrate terrain after the task has created it.
+            print("DEBUG: Integrating enhanced terrain system")
             integrate_terrain_system(self)
 
         # log init state
         self.logger.log_game_state(self, 0, time.time())
-        print(self.render(use_color=True))  # 终端输出使用颜色
+        print(self.render(use_color=True))  # Use colors in terminal output.
         return self.obs(None)  # return initial state
 
     def _ensure_message_phase_slot(self, name: str):
@@ -352,7 +352,7 @@ class MASEnvironment(Environment):
         markers = (
             'where', 'what', 'which', 'who', 'when', 'how',
             'need', 'can you', 'could you', 'do you know', 'tell me',
-            '有没有', '在哪', '哪里', '多少', '需要',
+            'is there',
         )
         return any(marker in low for marker in markers)
 
@@ -459,7 +459,7 @@ class MASEnvironment(Environment):
             if goal_match:
                 self.agents[agent_name].last_goal = (int(goal_match.group(1)), int(goal_match.group(2)))
         except Exception as e:
-            print(f"WARNING: [MSG_PHASE] 解析GOAL失败: {e}")
+            print(f"WARNING: [MSG_PHASE] Failed to parse GOAL: {e}")
 
     def _collect_message_tokens(self, agent) -> dict:
         try:
@@ -563,7 +563,7 @@ class MASEnvironment(Environment):
             return
         if not hasattr(self, 'delayed_actions') or not self.delayed_actions:
             return
-        print(f"DEBUG: [MSG_PHASE][LOG] 开始落盘消息阶段的决策与发送摘要")
+        print(f"DEBUG: [MSG_PHASE][LOG] Saving message-phase decisions and send summaries")
         for name, action_data in self.delayed_actions.items():
             actual_success = bool(
                 (action_data.get('subactions', {}) or {}).get('message_phase', {}).get('sent')
@@ -607,7 +607,7 @@ class MASEnvironment(Environment):
             try:
                 return formatter(recipient, route_response, outgoing, dict(decision_meta or {}))
             except Exception as e:
-                print(f"WARNING: [MSG_PHASE] protocol.format_history_response 失败: {e}")
+                print(f"WARNING: [MSG_PHASE] protocol.format_history_response failed: {e}")
         route_response = str(route_response or '').strip()
         content_response = str(getattr(outgoing, 'raw_response', '') or '').strip()
         outgoing_message = str(getattr(outgoing, 'message', '') or '').strip()
@@ -637,7 +637,7 @@ class MASEnvironment(Environment):
                     except Exception:
                         pass
             except Exception as e:
-                print(f"WARNING: [MSG_PHASE][COMPAT] {name}->{target} 生成/解析异常: {e}")
+                print(f"WARNING: [MSG_PHASE][COMPAT] {name}->{target} generation/parsing error: {e}")
             tokens = self._collect_message_tokens(agent)
             self._append_message_decision(name, target, prompt, response or msg_text, send, msg_text, api_call_time, tokens, {'mode': 'compat'})
             if hasattr(agent, 'record_response') and response:
@@ -662,16 +662,16 @@ class MASEnvironment(Environment):
                     pass
 
     async def message_phase(self):
-        """在每轮动作后执行的点对点消息阶段（LLM驱动），具体时序由环境钩子控制。"""
+        """Run the LLM-driven P2P message phase after each action round; environment hooks control timing."""
         try:
             if not getattr(self, 'messages_enabled', True):
                 return None
             import asyncio
-            print(f"DEBUG: [MSG_PHASE] === 开始消息阶段 (Round {self.round}) ===")
+            print(f"DEBUG: [MSG_PHASE] === Starting message phase (Round {self.round}) ===")
             if getattr(self, '_use_mechanism_message_phase_v2', True):
                 if not getattr(self, 'message_phase_enabled', False):
                     await self._message_phase_fallback()
-                    print(f"DEBUG: [MSG_PHASE] === 结束消息阶段 (Round {self.round}) ===")
+                    print(f"DEBUG: [MSG_PHASE] === Ending message phase (Round {self.round}) ===")
                     return None
 
                 async def process_agent_v2(name: str):
@@ -687,11 +687,11 @@ class MASEnvironment(Environment):
                     try:
                         bundle.memory.observe(ctx)
                     except Exception as e:
-                        print(f"WARNING: [MSG_PHASE] memory.observe 失败: {name}, err={e}")
+                        print(f"WARNING: [MSG_PHASE] memory.observe failed: {name}, err={e}")
                     try:
                         await bundle.memory.before_message_routing(ctx)
                     except Exception as e:
-                        print(f"WARNING: [MSG_PHASE] memory.before_message_routing 失败: {name}, err={e}")
+                        print(f"WARNING: [MSG_PHASE] memory.before_message_routing failed: {name}, err={e}")
                     candidates = self._build_message_candidates(name, ctx.obs)
                     memory_ctx = bundle.memory.build_message_context(ctx)
                     routing_decision = await bundle.routing.select_targets(ctx, candidates, memory_ctx)
@@ -795,7 +795,7 @@ class MASEnvironment(Environment):
                                 bundle.memory.record_outgoing(ctx, outgoing)
                                 self._sync_recent_msgs_from_memory(name)
                             except Exception as e:
-                                print(f"WARNING: [MSG_PHASE] record_outgoing 失败: {name}->{recipient}, err={e}")
+                                print(f"WARNING: [MSG_PHASE] record_outgoing failed: {name}->{recipient}, err={e}")
 
                     if self.message_phase_concurrency is None:
                         await asyncio.gather(*[compose_for_recipient(recipient) for recipient in recipients])
@@ -809,26 +809,26 @@ class MASEnvironment(Environment):
                         await asyncio.gather(*[sem_task(recipient) for recipient in recipients])
 
                 await asyncio.gather(*[process_agent_v2(name) for name in sorted(self.agents.keys())])
-                print(f"DEBUG: [MSG_PHASE] === 结束消息阶段 (Round {self.round}) ===")
+                print(f"DEBUG: [MSG_PHASE] === Ending message phase (Round {self.round}) ===")
                 return None
             if not getattr(self, 'message_phase_enabled', False):
                 await self._message_phase_fallback()
-                print(f"DEBUG: [MSG_PHASE] === 结束消息阶段 (Round {self.round}) ===")
+                print(f"DEBUG: [MSG_PHASE] === Ending message phase (Round {self.round}) ===")
                 return None
             if getattr(self, 'single_message_per_round', False):
-                print(f"DEBUG: [MSG_PHASE] 单轮单发模式启用")
+                print(f"DEBUG: [MSG_PHASE] One-message-per-round mode enabled")
                 async def process_agent_single(name: str):
                     agent = self.agents[name]
                     obs = self.get_round_obs(agent)
-                    # 在路由前：用LLM解析上一轮收到的消息，更新统一记忆（仅当消息涉及table/资源）
+                    # Before routing, parse last round's messages with the LLM to update unified memory for table/resource content.
                     try:
                         if hasattr(agent, 'kb_update_from_messages_via_llm'):
                             await agent.kb_update_from_messages_via_llm(obs)
                     except Exception as e:
-                        print(f"WARNING: [KB][LLM] 单发路径预解析异常: {e}")
+                        print(f"WARNING: [KB][LLM] Single-message pre-parsing error: {e}")
                     targets_info = obs.get('agents_in_communication_range', {}) or {}
                     candidate_names = [t for t in sorted(targets_info.keys()) if t != name]
-                    print(f"DEBUG: [MSG_PHASE][CANDIDATES][SINGLE] Agent {name} 候选目标: {candidate_names}; mode={self.single_message_prompt_mode}")
+                    print(f"DEBUG: [MSG_PHASE][CANDIDATES][SINGLE] Agent {name} candidate targets: {candidate_names}; mode={self.single_message_prompt_mode}")
                     self._ensure_message_phase_slot(name)
 
                     # === Star mode: pick a global center (deterministic per round), others -> center; center -> one random leaf ===
@@ -869,7 +869,7 @@ class MASEnvironment(Environment):
                                 except Exception:
                                     pass
                             except Exception as e:
-                                print(f"WARNING: [STAR_MODE] 生成异常: {e}")
+                                print(f"WARNING: [STAR_MODE] Generation error: {e}")
                                 response = ''
                             _, msg_only = self._parse_msg_decision(response)
                             # Response memory: record raw message-phase response (no parsed action)
@@ -903,7 +903,7 @@ class MASEnvironment(Environment):
                             self._routing_record_target(name, parsed_to)
                             return
                         except Exception as e:
-                            print(f"WARNING: [STAR_MODE] 异常: {e}")
+                            print(f"WARNING: [STAR_MODE] Error: {e}")
 
                     # === Ring mode: deterministic ring successor, LLM decides message content ===
                     if str(self.single_message_prompt_mode).lower() == 'ring':
@@ -958,7 +958,7 @@ class MASEnvironment(Environment):
                                 # fallback: choose any candidate
                                 parsed_to = (candidate_names[0] if candidate_names else None)
                             if not parsed_to:
-                                # 无候选，记录空决策
+                                # Record an empty decision when no candidates exist.
                                 self.delayed_actions[name]['subactions']['message_phase']['decisions'].append({
                                     'recipient': None,
                                     'prompt': '',
@@ -989,7 +989,7 @@ class MASEnvironment(Environment):
                                 except Exception:
                                     pass
                             except Exception as e:
-                                print(f"WARNING: [RING_MODE] 生成异常: {e}")
+                                print(f"WARNING: [RING_MODE] Generation error: {e}")
                                 response = ''
                             _, msg_only = self._parse_msg_decision(response)
                             final_msg = msg_only.strip() if msg_only.strip() else str(response).strip()
@@ -1017,14 +1017,14 @@ class MASEnvironment(Environment):
                             self._routing_record_target(name, parsed_to)
                             return
                         except Exception as e:
-                            print(f"WARNING: [RING_MODE] 异常: {e}")
+                            print(f"WARNING: [RING_MODE] Error: {e}")
 
                     # === Random mode: random recipient; Protocol V2 (if enabled) generates header; fallback to LLM ===
                     if str(self.single_message_prompt_mode).lower() == 'random':
                         try:
                             import random
                             if not candidate_names:
-                                # 记录一次空决策
+                                # Record an empty decision.
                                 self.delayed_actions[name]['subactions']['message_phase']['decisions'].append({
                                     'recipient': None,
                                     'prompt': '',
@@ -1044,7 +1044,7 @@ class MASEnvironment(Environment):
                             final_msg = ''
                             decision_meta = {'mode': 'random'}
 
-                            # 优先使用协议V2头部（若启用），避免LLM路径；可选拼接自由位
+                            # Prefer enabled Protocol V2 headers over the LLM path; optionally append free text.
                             used_proto_v2 = False
                             try:
                                 if getattr(self, 'protocol_v2_enabled', False) and getattr(self, 'protocol_v2_auto', True):
@@ -1060,7 +1060,7 @@ class MASEnvironment(Environment):
                                         final_msg = header_msg
                                         decision_meta = decision | {'mode': 'random'} if isinstance(decision, dict) else {'mode': 'random'}
                                         used_proto_v2 = True
-                                        # 可选自由位拼接
+                                        # Optionally append free text.
                                         if self.proto_v2_free_enable:
                                             try:
                                                 free_prompt = self._build_proto_v2_free_prompt(name, header_msg, obs, self.proto_v2_free_max)
@@ -1089,13 +1089,13 @@ class MASEnvironment(Environment):
                                                 except Exception:
                                                     pass
                                             except Exception as e:
-                                                print(f"WARNING: [RANDOM_MODE][V2] 自由位生成失败: {e}")
+                                                print(f"WARNING: [RANDOM_MODE][V2] Free-text generation failed: {e}")
                             except Exception as e:
-                                # 协议失败则回退LLM路径
-                                print(f"WARNING: [RANDOM_MODE][V2] 生成异常: {e}")
+                                # Fall back to the LLM path if the protocol fails.
+                                print(f"WARNING: [RANDOM_MODE][V2] Generation error: {e}")
 
                             if not used_proto_v2:
-                                # 旧路径：LLM 构造随机目标消息
+                                # Legacy path: generate a message for a random target with the LLM.
                                 try:
                                     target_info = (obs.get('agents_in_communication_range') or {}).get(parsed_to, {})
                                     prompt = agent.build_random_target_message_prompt(obs, parsed_to, target_info)
@@ -1113,15 +1113,15 @@ class MASEnvironment(Environment):
                                     except Exception:
                                         pass
                                 except Exception as e:
-                                    print(f"WARNING: [RANDOM_MODE] 生成异常: {e}")
+                                    print(f"WARNING: [RANDOM_MODE] Generation error: {e}")
                                     response = ''
-                                # 解析仅 MSG 行；若无，取全文
+                                # Parse only the MSG line; use the full text if absent.
                                 _, msg_only = self._parse_msg_decision(response)
                                 final_msg = msg_only.strip() if msg_only.strip() else str(response).strip()
                                 if not final_msg:
                                     final_msg = 'MSG: Hello.'
 
-                            # 记录决策（标记协议是否生效）
+                            # Record the decision and whether the protocol was used.
                             recorded_response = response
                             if used_proto_v2:
                                 marker = f"[PROTO_V2_APPLIED] reason={str(decision_meta.get('reason') if isinstance(decision_meta, dict) else '')}"
@@ -1138,7 +1138,7 @@ class MASEnvironment(Environment):
                                 'meta': decision_meta
                             })
 
-                            # 入队与发送记录
+                            # Queue the message and record sending.
                             msg_text = (final_msg or '').strip()
                             if msg_text:
                                 self.messages.append({'round': self.round, 'agent_name': name, 'message': msg_text, 'recipients': [parsed_to]})
@@ -1152,10 +1152,10 @@ class MASEnvironment(Environment):
                                 self._routing_record_target(name, parsed_to)
                             return
                         except Exception:
-                            # 回退继续后续旧路径
+                            # Fall back to the subsequent legacy path.
                             pass
 
-                    # 构造单发prompt并请求一次
+                    # Build the single-message prompt and make one request.
                     prompt = agent.build_single_message_prompt(obs, candidate_names, mode=self.single_message_prompt_mode)
                     api_call_time = 0
                     response = ""
@@ -1185,11 +1185,11 @@ class MASEnvironment(Environment):
                                 agent.brain.jump_back()
                                 print(f"DEBUG: [MSG_PHASE][SINGLE] jump_back applied for {name}")
                         except Exception as e:
-                            print(f"WARNING: [MSG_PHASE][SINGLE] jump_back 异常: {e}")
+                            print(f"WARNING: [MSG_PHASE][SINGLE] jump_back error: {e}")
                     except Exception as e:
-                        print(f"WARNING: [MSG_PHASE][SINGLE] {name} 生成/解析异常: {e}")
+                        print(f"WARNING: [MSG_PHASE][SINGLE] {name} generation/parsing error: {e}")
 
-                    # 协议V2融合：启用自动模式时，仅替换消息正文，不覆盖路由决策（SEND/TO）。
+                    # Protocol V2 integration: in auto mode, replace only message content, preserving SEND/TO routing decisions.
                     used_proto_v2 = False
                     v2_reason = ''
                     proto_decision = None
@@ -1236,19 +1236,19 @@ class MASEnvironment(Environment):
                                             except Exception:
                                                 pass
                                         except Exception as e:
-                                            print(f"WARNING: [MSG_PHASE][V2][SINGLE] 自由位生成失败: {e}")
+                                            print(f"WARNING: [MSG_PHASE][V2][SINGLE] Free-text generation failed: {e}")
                                     parsed_msg = final_msg
                                     used_proto_v2 = True
                                     v2_reason = proto_decision.get('reason') or ''
                             except Exception as e:
-                                print(f"WARNING: [MSG_PHASE][V2][SINGLE] 生成异常: {e}")
+                                print(f"WARNING: [MSG_PHASE][V2][SINGLE] Generation error: {e}")
 
                     if used_proto_v2:
                         marker = f"[PROTO_V2_APPLIED] reason={v2_reason}"
                         msg_block = parsed_msg.strip() if isinstance(parsed_msg, str) else ''
                         recorded_response = f"SEND: yes\nTO: {parsed_to}\nMSG:\n{msg_block}\n{marker}"
 
-                    # 记录决策
+                    # Record the decision.
                     try:
                         self.delayed_actions[name]['subactions']['message_phase']['decisions'].append({
                             'recipient': parsed_to,
@@ -1260,9 +1260,9 @@ class MASEnvironment(Environment):
                             'tokens': getattr(agent.brain, 'usage', {}),
                             'meta': proto_decision if used_proto_v2 else None
                         })
-                        print(f"DEBUG: [MSG_PHASE][COLLECT][SINGLE] 决策: send={parsed_send}, to={parsed_to}")
+                        print(f"DEBUG: [MSG_PHASE][COLLECT][SINGLE] Decision: send={parsed_send}, to={parsed_to}")
                     except Exception as e:
-                        print(f"WARNING: [MSG_PHASE][COLLECT][SINGLE] 无法收集决策: {e}")
+                        print(f"WARNING: [MSG_PHASE][COLLECT][SINGLE] Cannot collect decision: {e}")
 
                     # Response memory: record effective message-phase response
                     try:
@@ -1271,7 +1271,7 @@ class MASEnvironment(Environment):
                             agent.record_response(resp_to_record, 'message', obs)
                     except Exception:
                         pass
-                    # 校验目标并发送
+                    # Validate the target and send.
                     if parsed_send and isinstance(parsed_msg, str) and parsed_msg.strip():
                         if parsed_to in candidate_names:
                             msg_text = parsed_msg.strip()
@@ -1282,8 +1282,8 @@ class MASEnvironment(Environment):
                                 'recipients': [parsed_to]
                             }
                             self.messages.append(msg_obj)
-                            print(f"DEBUG: [MSG_PHASE][QUEUE][SINGLE] 追加消息: from={name} to={parsed_to} round={self.round}")
-                            # 解析并记录自身 GOAL（若有）：兼容两种写法
+                            print(f"DEBUG: [MSG_PHASE][QUEUE][SINGLE] Appending message: from={name} to={parsed_to} round={self.round}")
+                            # Parse and record the agent's GOAL, if present, supporting both formats.
                             try:
                                 import re
                                 m = re.search(r"GOAL\s*:\s*\(?(\d+)\s*,\s*(\d+)\)?", msg_text, re.IGNORECASE)
@@ -1292,17 +1292,17 @@ class MASEnvironment(Environment):
                                 if mm:
                                     gx = int(mm.group(1)); gy = int(mm.group(2))
                                     self.agents[name].last_goal = (gx, gy)
-                                    print(f"DEBUG: [MSG_PHASE][SINGLE] {name} 宣告 GOAL=({gx},{gy})")
+                                    print(f"DEBUG: [MSG_PHASE][SINGLE] {name} announced GOAL=({gx},{gy})")
                             except Exception as e:
-                                print(f"WARNING: [MSG_PHASE][SINGLE] 解析GOAL失败: {e}")
-                            # 更新消息记忆（sent）
+                                print(f"WARNING: [MSG_PHASE][SINGLE] Failed to parse GOAL: {e}")
+                            # Update sent-message memory.
                             try:
                                 if self.enable_message_memory:
                                     self.recent_msgs[name]['sent'].append({'to': parsed_to, 'message': msg_text, 'round': self.round})
-                                    print(f"DEBUG: [MSG_MEMORY][SENT] {name} -> {parsed_to} 记录sent")
+                                    print(f"DEBUG: [MSG_MEMORY][SENT] {name} -> {parsed_to} recorded sent message")
                             except Exception as e:
-                                print(f"WARNING: [MSG_MEMORY][SENT] 记录失败: {e}")
-                            # 收集已发送
+                                print(f"WARNING: [MSG_MEMORY][SENT] Recording failed: {e}")
+                            # Collect sent messages.
                             try:
                                 self.delayed_actions[name]['subactions']['message_phase']['sent'].append({
                                     'recipient': parsed_to,
@@ -1313,27 +1313,27 @@ class MASEnvironment(Environment):
                                 })
                             except Exception:
                                 pass
-                            # Routing 记录
+                            # Record routing.
                             self._routing_record_target(name, parsed_to)
                         else:
-                            print(f"DEBUG: [MSG_PHASE][SINGLE] TO 目标非法或不在通信范围: to={parsed_to}, candidates={candidate_names}")
+                            print(f"DEBUG: [MSG_PHASE][SINGLE] TO target invalid or outside communication range: to={parsed_to}, candidates={candidate_names}")
                     else:
-                        print(f"DEBUG: [MSG_PHASE][SINGLE] {name} 选择不发送或消息为空")
+                        print(f"DEBUG: [MSG_PHASE][SINGLE] {name} chose not to send or the message is empty")
 
                 await asyncio.gather(*[process_agent_single(n) for n in sorted(self.agents.keys())])
             else:
                 async def process_agent(name: str):
                     agent = self.agents[name]
                     obs = self.get_round_obs(agent)
-                    # 在逐目标路由前：用LLM解析上一轮收到的消息，更新统一记忆（仅当消息涉及table/资源）
+                    # Before per-target routing, parse last round's messages with the LLM to update unified memory for table/resource content.
                     try:
                         if hasattr(agent, 'kb_update_from_messages_via_llm'):
                             await agent.kb_update_from_messages_via_llm(obs)
                     except Exception as e:
-                        print(f"WARNING: [KB][LLM] 多目标路径预解析异常: {e}")
+                        print(f"WARNING: [KB][LLM] Multi-target pre-parsing error: {e}")
                     targets_info = obs.get('agents_in_communication_range', {}) or {}
                     target_names = [t for t in sorted(targets_info.keys()) if t != name]
-                    print(f"DEBUG: [MSG_PHASE][CANDIDATES] Agent {name} 候选目标: {target_names}")
+                    print(f"DEBUG: [MSG_PHASE][CANDIDATES] Agent {name} candidate targets: {target_names}")
                     self._ensure_message_phase_slot(name)
 
                     # === Star / Ring / Random modes for multi-target path ===
@@ -1391,7 +1391,7 @@ class MASEnvironment(Environment):
                                 })
                             return
                         except Exception as e:
-                            print(f"WARNING: [STAR_MODE] 多目标异常: {e}")
+                            print(f"WARNING: [STAR_MODE] Multi-target error: {e}")
 
                     if str(self.single_message_prompt_mode).lower() == 'random':
                         import random
@@ -1426,7 +1426,7 @@ class MASEnvironment(Environment):
                                 pos = obs.get('position', {}) or {}
                                 x, y = int(pos.get('x', 0)), int(pos.get('y', 0))
                                 final_msg = f"I am {name}. My location is ({x},{y}). What’s your current status?"
-                            # 决策 + 入队
+                            # Decide and enqueue.
                             self.delayed_actions[name]['subactions']['message_phase']['decisions'].append({
                                 'recipient': tgt,
                                 'prompt': '',
@@ -1449,10 +1449,10 @@ class MASEnvironment(Environment):
                                 })
                             return
                         except Exception as e:
-                            print(f"WARNING: [RANDOM_MODE] 随机路由异常: {e}")
-                            # 回退到旧分支（下方）
+                            print(f"WARNING: [RANDOM_MODE] Random routing error: {e}")
+                            # Fall back to the legacy branch below.
 
-                    # 针对每个目标，生成协议V2或旧式消息（回退路径）
+                    # Generate Protocol V2 or legacy fallback messages for each target.
                     async def decide_for_target(tgt: str):
                         api_call_time = 0
                         parsed_send = False
@@ -1461,7 +1461,7 @@ class MASEnvironment(Environment):
                         response = ''
                         decision_meta = None
                         if getattr(self, 'protocol_v2_enabled', False) and getattr(self, 'protocol_v2_auto', True):
-                            # 新协议：函数生成，不调用 LLM
+                            # New protocol: generate with a function, without calling the LLM.
                             try:
                                 decision = agent.protocol_v2_message_for_target(
                                     obs, tgt,
@@ -1472,7 +1472,7 @@ class MASEnvironment(Environment):
                                 )
                                 parsed_send = bool(decision.get('send'))
                                 header_msg = (decision.get('message') or '')
-                                # 生成自由位并拼接
+                                # Generate and append free text.
                                 final_msg = header_msg
                                 if parsed_send and self.proto_v2_free_enable and isinstance(header_msg, str) and header_msg:
                                     try:
@@ -1497,23 +1497,23 @@ class MASEnvironment(Environment):
                                                 final_msg = header_msg.replace('REQ:none', free_line, 1)
                                             else:
                                                 final_msg = (header_msg + ' ' + free_line)
-                                            # 不再对自由位进行截断拼接；保持完整的一句话
-                                            # （允许整条消息超过既定总长上限）
+                                            # Keep the complete free-text sentence without truncation.
+                                            # The full message may exceed the configured total length limit.
                                         try:
                                             if hasattr(agent.brain, 'jump_back'):
                                                 agent.brain.jump_back()
                                         except Exception:
                                             pass
                                     except Exception as e:
-                                        print(f"WARNING: [MSG_PHASE][V2] 自由位生成失败: {e}")
+                                        print(f"WARNING: [MSG_PHASE][V2] Free-text generation failed: {e}")
                                 parsed_msg = final_msg
                                 reason = decision.get('reason')
                                 decision_meta = decision
                                 print(f"DEBUG: [MSG_PHASE][V2] {name}->{tgt} send={parsed_send} reason={reason}")
                             except Exception as e:
-                                print(f"WARNING: [MSG_PHASE][V2] 生成异常: {e}")
+                                print(f"WARNING: [MSG_PHASE][V2] Generation error: {e}")
                         else:
-                            # 旧路径（保留回退）：LLM
+                            # Retain the legacy LLM path as fallback.
                             try:
                                 prompt = agent.build_message_prompt(obs, tgt)
                                 t0 = time.time()
@@ -1530,20 +1530,20 @@ class MASEnvironment(Environment):
                                 except Exception:
                                     pass
                                 print(f"DEBUG: [MSG_PHASE][RESP] {name} -> {tgt}: {response[:200]}...")
-                                # 解析
+                                # Parse.
                                 send, m = self._parse_msg_decision(response)
                                 parsed_send = send
                                 parsed_msg = m
-                                # 不持久化消息阶段历史（回退 user+assistant）
+                                # Do not persist message-phase history; roll back user and assistant messages.
                                 try:
                                     if hasattr(agent.brain, 'jump_back'):
                                         agent.brain.jump_back()
                                         print(f"DEBUG: [MSG_PHASE] jump_back applied for {name}->{tgt}")
                                 except Exception as e:
-                                    print(f"WARNING: [MSG_PHASE] jump_back 异常: {e}")
+                                    print(f"WARNING: [MSG_PHASE] jump_back error: {e}")
                             except Exception as e:
-                                print(f"WARNING: [MSG_PHASE] {name}->{tgt} 生成/解析异常: {e}")
-                        # 收集决策到子动作
+                                print(f"WARNING: [MSG_PHASE] {name}->{tgt} generation/parsing error: {e}")
+                        # Collect decisions into sub-actions.
                         try:
                             self.delayed_actions[name]['subactions']['message_phase']['decisions'].append({
                                 'recipient': tgt,
@@ -1555,23 +1555,23 @@ class MASEnvironment(Environment):
                                 'tokens': getattr(agent.brain, 'usage', {}),
                                 'meta': decision_meta
                             })
-                            print(f"DEBUG: [MSG_PHASE][COLLECT] 决策收集: {name}->{tgt} send={parsed_send}")
+                            print(f"DEBUG: [MSG_PHASE][COLLECT] Collected decision: {name}->{tgt} send={parsed_send}")
                         except Exception as e:
-                            print(f"WARNING: [MSG_PHASE][COLLECT] 无法收集决策: {e}")
+                            print(f"WARNING: [MSG_PHASE][COLLECT] Cannot collect decision: {e}")
 
-                        # 发送队列与记录
+                        # Send queue and records.
                         if parsed_send and isinstance(parsed_msg, str) and parsed_msg.strip():
                             msg_text = parsed_msg.strip()
                             msg_obj = {
-                                'round': self.round,  # 本轮发送，下一轮接收
+                                'round': self.round,  # Sent this round, received next round.
                                 'agent_name': name,
                                 'message': msg_text,
                                 'recipients': [tgt]
                             }
                             self.messages.append(msg_obj)
-                            print(f"DEBUG: [MSG_PHASE][QUEUE] 追加消息: from={name} to={tgt} len={len(msg_text)} round={self.round}")
+                            print(f"DEBUG: [MSG_PHASE][QUEUE] Appending message: from={name} to={tgt} len={len(msg_text)} round={self.round}")
                             self._routing_record_target(name, tgt)
-                            # 解析并记录自身 GOAL（若有）：兼容两种写法
+                            # Parse and record the agent's GOAL, if present, supporting both formats.
                             try:
                                 import re
                                 m = re.search(r"GOAL\s*:\s*\(?(\d+)\s*,\s*(\d+)\)?", msg_text, re.IGNORECASE)
@@ -1580,17 +1580,17 @@ class MASEnvironment(Environment):
                                 if mm:
                                     gx = int(mm.group(1)); gy = int(mm.group(2))
                                     self.agents[name].last_goal = (gx, gy)
-                                    print(f"DEBUG: [MSG_PHASE] {name} 宣告 GOAL=({gx},{gy})")
+                                    print(f"DEBUG: [MSG_PHASE] {name} announced GOAL=({gx},{gy})")
                             except Exception as e:
-                                print(f"WARNING: [MSG_PHASE] 解析GOAL失败: {e}")
-                            # 更新消息记忆（sent）
+                                print(f"WARNING: [MSG_PHASE] Failed to parse GOAL: {e}")
+                            # Update sent-message memory.
                             try:
                                 if self.enable_message_memory:
                                     self.recent_msgs[name]['sent'].append({'to': tgt, 'message': msg_text, 'round': self.round})
-                                    print(f"DEBUG: [MSG_MEMORY][SENT] {name} -> {tgt} 记录sent")
+                                    print(f"DEBUG: [MSG_MEMORY][SENT] {name} -> {tgt} recorded sent message")
                             except Exception as e:
-                                print(f"WARNING: [MSG_MEMORY][SENT] 记录失败: {e}")
-                            # 收集发送成功到子动作
+                                print(f"WARNING: [MSG_MEMORY][SENT] Recording failed: {e}")
+                            # Collect successful sends into sub-actions.
                             try:
                                 self.delayed_actions[name]['subactions']['message_phase']['sent'].append({
                                     'recipient': tgt,
@@ -1598,12 +1598,12 @@ class MASEnvironment(Environment):
                                     'api_call_time': api_call_time,
                                     'tokens': getattr(agent.brain, 'usage', {})
                                 })
-                                print(f"DEBUG: [MSG_PHASE][COLLECT] 发送收集: {name}->{tgt}")
+                                print(f"DEBUG: [MSG_PHASE][COLLECT] Collected send: {name}->{tgt}")
                             except Exception as e:
-                                print(f"WARNING: [MSG_PHASE][COLLECT] 无法收集发送: {e}")
+                                print(f"WARNING: [MSG_PHASE][COLLECT] Cannot collect send: {e}")
                             self._routing_record_target(name, tgt)
 
-                    # 并发控制
+                    # Concurrency control.
                     if self.message_phase_concurrency is None:
                         await asyncio.gather(*[decide_for_target(t) for t in target_names])
                     else:
@@ -1613,28 +1613,28 @@ class MASEnvironment(Environment):
                                 await decide_for_target(t)
                         await asyncio.gather(*[sem_task(t) for t in target_names])
 
-                # 依次处理所有 agent（也可并发 agent 级别）
+                # Process agents sequentially; agent-level concurrency is also possible.
                 await asyncio.gather(*[process_agent(n) for n in sorted(self.agents.keys())])
-            print(f"DEBUG: [MSG_PHASE] === 结束消息阶段 (Round {self.round}) ===")
+            print(f"DEBUG: [MSG_PHASE] === Ending message phase (Round {self.round}) ===")
         except Exception as e:
-            print(f"ERROR: [MSG_PHASE] 异常: {e}")
+            print(f"ERROR: [MSG_PHASE] Error: {e}")
         finally:
             try:
                 self._flush_message_phase_logs()
             except Exception as e:
-                print(f"WARNING: [MSG_PHASE][LOG] 写入日志失败: {e}")
+                print(f"WARNING: [MSG_PHASE][LOG] Failed to write log: {e}")
         return None
 
     async def _message_phase_fallback(self):
-        """旧 decide_p2p_for_target 路径：保持接口不变，但改为使用预更新观测与统一日志语义。"""
+        """Legacy decide_p2p_for_target path: preserve the interface with pre-update observations and unified logging semantics."""
         try:
             if getattr(self, '_use_mechanism_message_phase_v2', True):
-                print(f"DEBUG: [P2P_MSG] === 开始预更新消息阶段 (旧路径) (Round {self.round}) ===")
+                print(f"DEBUG: [P2P_MSG] === Starting pre-update message phase (legacy path) (Round {self.round}) ===")
                 for name in sorted(self.agents.keys()):
                     agent = self.agents[name]
                     obs = self.get_round_obs(agent)
                     target_names = [candidate.agent_name for candidate in self._build_message_candidates(name, obs)]
-                    print(f"DEBUG: [P2P_MSG] Agent {name} 候选目标: {target_names}")
+                    print(f"DEBUG: [P2P_MSG] Agent {name} candidate targets: {target_names}")
                     self._ensure_message_phase_slot(name)
                     bundle = getattr(agent, 'mechanisms', None)
                     ctx = self._make_round_context(agent, obs, phase='message_fallback')
@@ -1645,7 +1645,7 @@ class MASEnvironment(Environment):
                             try:
                                 send, msg_text = agent.decide_p2p_for_target(obs, target)
                             except Exception as e:
-                                print(f"DEBUG: [P2P_MSG] Agent {name} decide_p2p_for_target 异常: {e}")
+                                print(f"DEBUG: [P2P_MSG] Agent {name} decide_p2p_for_target error: {e}")
                                 send, msg_text = False, ""
                         msg_clean = msg_text.strip() if isinstance(msg_text, str) else ""
                         self._append_message_decision(
@@ -1684,18 +1684,18 @@ class MASEnvironment(Environment):
                                 elif self.enable_message_memory:
                                     self.recent_msgs[name]['sent'].append({'to': target, 'message': msg_clean, 'round': self.round})
                             except Exception as e:
-                                print(f"WARNING: [MSG_MEMORY][SENT] 记录失败: {e}")
+                                print(f"WARNING: [MSG_MEMORY][SENT] Recording failed: {e}")
                         else:
-                            print(f"DEBUG: [P2P_MSG] Agent {name} -> {target} 不发送")
-                print(f"DEBUG: [P2P_MSG] === 结束预更新消息阶段 (旧路径) (Round {self.round}) ===")
+                            print(f"DEBUG: [P2P_MSG] Agent {name} -> {target} not sending")
+                print(f"DEBUG: [P2P_MSG] === Ending pre-update message phase (legacy path) (Round {self.round}) ===")
                 return None
-            print(f"DEBUG: [P2P_MSG] === 开始预更新消息阶段 (旧路径) (Round {self.round}) ===")
+            print(f"DEBUG: [P2P_MSG] === Starting pre-update message phase (legacy path) (Round {self.round}) ===")
             for name in sorted(self.agents.keys()):
                 agent = self.agents[name]
                 obs = self.get_round_obs(agent)
                 targets_info = obs.get('agents_in_communication_range', {}) or {}
                 target_names = [t for t in sorted(targets_info.keys()) if t != name]
-                print(f"DEBUG: [P2P_MSG] Agent {name} 候选目标: {target_names}")
+                print(f"DEBUG: [P2P_MSG] Agent {name} candidate targets: {target_names}")
                 self._ensure_message_phase_slot(name)
                 for target in target_names:
                     send = False
@@ -1704,10 +1704,10 @@ class MASEnvironment(Environment):
                         try:
                             send, msg_text = agent.decide_p2p_for_target(obs, target)
                         except Exception as e:
-                            print(f"DEBUG: [P2P_MSG] Agent {name} decide_p2p_for_target 异常: {e}")
+                            print(f"DEBUG: [P2P_MSG] Agent {name} decide_p2p_for_target error: {e}")
                             send, msg_text = False, ""
                     else:
-                        print(f"DEBUG: [P2P_MSG] Agent {name} 未实现 decide_p2p_for_target，跳过")
+                        print(f"DEBUG: [P2P_MSG] Agent {name} has no decide_p2p_for_target; skipping")
 
                     msg_clean = msg_text.strip() if isinstance(msg_text, str) else ""
                     try:
@@ -1722,7 +1722,7 @@ class MASEnvironment(Environment):
                             'meta': {'mode': 'fallback'}
                         })
                     except Exception as e:
-                        print(f"WARNING: [P2P_MSG][COLLECT] 无法收集决策: {e}")
+                        print(f"WARNING: [P2P_MSG][COLLECT] Cannot collect decision: {e}")
 
                     if send and msg_clean:
                         msg_obj = {
@@ -1732,12 +1732,12 @@ class MASEnvironment(Environment):
                             'recipients': [target]
                         }
                         self.messages.append(msg_obj)
-                        print(f"DEBUG: [P2P_MSG] Agent {name} -> {target} 发送: '{msg_clean}' (round={self.round})")
+                        print(f"DEBUG: [P2P_MSG] Agent {name} -> {target} sent: '{msg_clean}' (round={self.round})")
                         try:
                             if self.enable_message_memory:
                                 self.recent_msgs[name]['sent'].append({'to': target, 'message': msg_clean, 'round': self.round})
                         except Exception as e:
-                            print(f"WARNING: [MSG_MEMORY][SENT] 记录失败: {e}")
+                            print(f"WARNING: [MSG_MEMORY][SENT] Recording failed: {e}")
                         try:
                             self.delayed_actions[name]['subactions']['message_phase']['sent'].append({
                                 'recipient': target,
@@ -1746,16 +1746,16 @@ class MASEnvironment(Environment):
                                 'tokens': getattr(agent.brain, 'usage', {})
                             })
                         except Exception as e:
-                            print(f"WARNING: [P2P_MSG][COLLECT] 无法收集发送: {e}")
+                            print(f"WARNING: [P2P_MSG][COLLECT] Cannot collect send: {e}")
                         self._routing_record_target(name, target)
                     else:
-                        print(f"DEBUG: [P2P_MSG] Agent {name} -> {target} 不发送")
-            print(f"DEBUG: [P2P_MSG] === 结束预更新消息阶段 (旧路径) (Round {self.round}) ===")
+                        print(f"DEBUG: [P2P_MSG] Agent {name} -> {target} not sending")
+            print(f"DEBUG: [P2P_MSG] === Ending pre-update message phase (legacy path) (Round {self.round}) ===")
         except Exception as e:
-            print(f"DEBUG: [P2P_MSG] 消息阶段异常: {e}")
+            print(f"DEBUG: [P2P_MSG] Message phase error: {e}")
 
     def _parse_msg_decision(self, response: str):
-        """解析消息阶段模型输出，读取 SEND: yes|no 与 MSG: 文本。"""
+        """Parse SEND: yes|no and MSG: text from message-phase model output."""
         try:
             send = False
             msg = ""
@@ -1772,7 +1772,7 @@ class MASEnvironment(Environment):
             return False, ""
 
     def _parse_msg_decision_with_to(self, response: str):
-        """解析单发模式的消息输出，读取 SEND、TO、MSG。"""
+        """Parse SEND, TO, and MSG from single-message output."""
         try:
             send = False
             msg = ""
@@ -1793,12 +1793,12 @@ class MASEnvironment(Environment):
             return False, "", None
 
     def _build_proto_v2_free_prompt(self, agent_name: str, header_msg: str, obs: dict, max_chars: int) -> str:
-        """构造自由位提示：让 LLM 生成自然语言的一句话（单行，不截断）。
-        要求：
-          - 输出一条自然语言的短句（单行，无需使用 PLAN/GOAL/REQ/C 等标记）。
-          - 可以表达计划、目标或简短请求/评论。
-          - 不要逐字复述 header 中的 R:/T: 坐标与数量（避免重复）；可以引用目标桌子。
-          - 只输出这句话本身（不要包含 SEND/TO/MSG 等前缀）。
+        """Build a free-text prompt asking the LLM for one natural-language sentence, without truncation.
+        Requirements:
+          - Output one short natural-language sentence on one line, without PLAN/GOAL/REQ/C markers.
+          - Express a plan, goal, or brief request/comment.
+          - Do not repeat R:/T: coordinates or quantities from the header verbatim; references to the target table are allowed.
+          - Output only the sentence, without SEND/TO/MSG prefixes.
         """
         try:
             pos = obs.get('position', {}) or {}
@@ -1816,76 +1816,76 @@ class MASEnvironment(Environment):
         return "\n".join(lines)
 
     def _sanitize_free_line(self, text: str, max_chars: int) -> str:
-        """清理自由位模型输出：取首行、去除前缀，不做长度截断。"""
+        """Clean free-text model output: take the first line, strip prefixes, and retain its full length."""
         if not isinstance(text, str):
             return ''
         line = text.splitlines()[0] if '\n' in text else text
-        # 去掉前缀
+        # Remove prefixes.
         for pfx in ('SEND:', 'send:', 'TO:', 'to:', 'MSG:', 'msg:'):
             if line.strip().startswith(pfx):
                 try:
                     line = line.split(':', 1)[1].strip()
                 except Exception:
                     pass
-        line = ' '.join(line.strip().split())  # 压缩多空格
+        line = ' '.join(line.strip().split())  # Collapse repeated whitespace.
         return line
 
     def _reset_with_custom_map(self, custom_map: dict):
-        """根据自定义JSON地图构建环境（覆盖默认任务随机生成）。"""
+        """Build the environment from custom map JSON, overriding random task generation."""
         try:
             from masbench.enhanced_terrain import create_terrain
-            print(f"DEBUG: [_reset_with_custom_map] 输入map keys: {list(custom_map.keys())}")
+            print(f"DEBUG: [_reset_with_custom_map] Input map keys: {list(custom_map.keys())}")
             map_cfg = custom_map.get('map', {})
             task_cfg = custom_map.get('task', {})
 
-            # 1) 读取尺寸与Agent配置
+            # 1) Read dimensions and agent configuration.
             w = int(map_cfg.get('width', self.width))
             h = int(map_cfg.get('height', self.height))
             agent_cfg = map_cfg.get('agent_config', {})
-            print(f"DEBUG: [_reset_with_custom_map] 目标尺寸 width={w}, height={h}")
+            print(f"DEBUG: [_reset_with_custom_map] Target dimensions: width={w}, height={h}")
 
-            # 允许覆盖观测/通信距离
+            # Allow observation/communication range overrides.
             if isinstance(agent_cfg, dict):
                 vs = agent_cfg.get('view_size')
                 cs = agent_cfg.get('communication_size')
                 if isinstance(vs, int):
                     self.view_size = vs
-                    print(f"DEBUG: [_reset_with_custom_map] 覆盖 view_size={self.view_size}")
+                    print(f"DEBUG: [_reset_with_custom_map] Override view_size={self.view_size}")
                 if isinstance(cs, int):
                     self.communication_size = cs
-                    print(f"DEBUG: [_reset_with_custom_map] 覆盖 communication_size={self.communication_size}")
+                    print(f"DEBUG: [_reset_with_custom_map] Override communication_size={self.communication_size}")
 
-            # 更新尺寸并重置栅格
+            # Update dimensions and reset the grid.
             self.width, self.height = w, h
             self.grid = np.full((self.height, self.width), '.', dtype=str)
             self.mesh_map = np.full_like(self.grid, None, dtype=object)
             self.meshes = []
             self.agent_meshes = {}
 
-            # 2) 边界墙
-            print("DEBUG: [_reset_with_custom_map] 构建边界墙")
+            # 2) Boundary walls.
+            print("DEBUG: [_reset_with_custom_map] Building boundary walls")
             wall_shape = np.full((self.height, self.width), 'W', dtype=str)
             wall_shape[1:-1, 1:-1] = '.'
             wall_mesh = create_terrain('wall', (0, 0), shape=wall_shape)
             wall_mesh.place(self.grid, self.mesh_map)
             self.meshes.append(wall_mesh)
 
-            # 3) 放置元素
+            # 3) Place elements.
             elements = map_cfg.get('elements', []) or []
-            print(f"DEBUG: [_reset_with_custom_map] 准备放置元素，共{len(elements)}个")
+            print(f"DEBUG: [_reset_with_custom_map] Placing {len(elements)} elements")
             for idx, el in enumerate(elements):
                 etype = el.get('type')
                 pos = el.get('pos')
                 cap = el.get('capacity')
                 if not (isinstance(pos, list) and len(pos) == 2):
-                    print(f"WARNING: [_reset_with_custom_map] 元素{idx} pos非法: {pos}")
+                    print(f"WARNING: [_reset_with_custom_map] Invalid pos for element {idx}: {pos}")
                     continue
-                # JSON中 pos 为数学坐标 (x,y) 且 1-based；转换为内部网格索引 (y_img, x_img)
+                # JSON pos uses 1-based mathematical (x,y); convert to internal grid indices (y_img, x_img).
                 x_math, y_math = int(pos[0]), int(pos[1])
                 y, x = (h - y_math), (x_math - 1)
-                print(f"DEBUG: [_reset_with_custom_map] 放置元素 idx={idx} type={etype} at (x={x_math},y={y_math}) -> grid(y={y},x={x})")
+                print(f"DEBUG: [_reset_with_custom_map] Placing element idx={idx} type={etype} at (x={x_math},y={y_math}) -> grid(y={y},x={x})")
 
-                # 映射：nest 视作 table
+                # Treat nest as table.
                 if etype == 'nest':
                     etype = 'table'
 
@@ -1893,7 +1893,7 @@ class MASEnvironment(Environment):
                     kwargs = {}
                     if cap is not None:
                         kwargs['capacity'] = int(cap)
-                    # 解析按类型容量（仅table生效）
+                    # Parse per-type capacities (tables only).
                     if etype == 'table':
                         try:
                             type_caps = el.get('type_caps') or None
@@ -1903,16 +1903,16 @@ class MASEnvironment(Environment):
                             if ptd is not None:
                                 kwargs['per_type_default'] = int(ptd)
                         except Exception as e:
-                            print(f"WARNING: [_reset_with_custom_map] 解析table按类型容量失败: {e}")
+                            print(f"WARNING: [_reset_with_custom_map] Failed to parse table capacities by type: {e}")
                     terrain = create_terrain(etype, (y, x), **kwargs)
                     terrain.place(self.grid, self.mesh_map)
                     self.meshes.append(terrain)
                 elif etype in ('wood', 'sand', 'stone'):
                     qty = int(cap) if cap is not None else 1
-                    # 确保该位置可存储：如无地形，创建resource地形（符号'r'可占位mesh_map），并按需放大容量以容纳初始物品
+                    # Ensure storage: create resource terrain if absent (symbol r in mesh_map), expanding capacity for initial items.
                     if self.mesh_map[y, x] is None:
                         base = create_terrain('resource', (y, x))
-                        # 若默认容量不足，调整容量以容纳初始数量
+                        # Increase insufficient default capacity to accommodate the initial quantity.
                         try:
                             if hasattr(base, 'capacity') and int(base.capacity) < qty:
                                 base.capacity = int(qty)
@@ -1921,7 +1921,7 @@ class MASEnvironment(Environment):
                         base.place(self.grid, self.mesh_map)
                         self.meshes.append(base)
                     else:
-                        # 已有地形：如支持存储但容量不足，提升容量
+                        # Existing terrain: increase capacity if it supports storage but lacks space.
                         try:
                             terr = self.mesh_map[y, x]
                             if hasattr(terr, 'can_store_items') and terr.can_store_items and hasattr(terr, 'capacity'):
@@ -1929,30 +1929,30 @@ class MASEnvironment(Environment):
                                     terr.capacity = int(qty)
                         except Exception:
                             pass
-                    # 放置初始物品（此时容量已保证足够）
+                    # Place initial items once sufficient capacity is ensured.
                     self.add_item_at_position((y, x), etype, qty)
                 elif etype == 'block':
-                    # 使用Mesh表示阻挡物B
+                    # Represent obstacle B with Mesh.
                     block_shape = np.array([['B']], dtype=str)
                     block_mesh = Mesh(pos=(y, x), shape=block_shape, static=True, name='B')
                     block_mesh.place(self.grid, self.mesh_map)
                     self.meshes.append(block_mesh)
                 else:
-                    print(f"WARNING: [_reset_with_custom_map] 未知元素类型: {etype} at (x={x_math},y={y_math})，已跳过")
+                    print(f"WARNING: [_reset_with_custom_map] Unknown element type: {etype} at (x={x_math},y={y_math}); skipped")
 
-            # 4) 放置Agent
+            # 4) Place agents.
             agents_in_map = map_cfg.get('agents', []) or []
-            print(f"DEBUG: [_reset_with_custom_map] 准备放置Agents，共{len(agents_in_map)}个")
-            # 准备一个可分配的env agent名列表，按键排序保证稳定性
+            print(f"DEBUG: [_reset_with_custom_map] Placing {len(agents_in_map)} agents")
+            # Sort available environment agent names by key for deterministic assignment.
             remaining_env_agents = [n for n in sorted(self.agents.keys())]
             assigned_env_agents = set()
             for a in agents_in_map:
                 pos = a.get('pos')
                 json_name = a.get('name')
                 if not (isinstance(pos, list) and len(pos) == 2):
-                    print(f"WARNING: [_reset_with_custom_map] Agent位置非法: {pos} (json_name={json_name})")
+                    print(f"WARNING: [_reset_with_custom_map] Invalid agent position: {pos} (json_name={json_name})")
                     continue
-                # 选择用于放置的env agent名：优先同名匹配，否则分配下一个剩余名
+                # Prefer a matching environment agent name; otherwise use the next available name.
                 if json_name in self.agents and json_name not in assigned_env_agents:
                     env_name = json_name
                 else:
@@ -1963,45 +1963,45 @@ class MASEnvironment(Environment):
                             env_name = cand
                             break
                     if env_name is None:
-                        print(f"WARNING: [_reset_with_custom_map] env中agent数量不足，无法放置更多Agent (json_name={json_name})")
+                        print(f"WARNING: [_reset_with_custom_map] Not enough environment agents to place another agent (json_name={json_name})")
                         continue
                 assigned_env_agents.add(env_name)
 
-                # JSON中 pos 为数学坐标 (x,y) 且 1-based；转换为内部网格索引 (y_img, x_img)
+                # JSON pos uses 1-based mathematical (x,y); convert to internal grid indices (y_img, x_img).
                 x_math, y_math = int(pos[0]), int(pos[1])
                 y, x = (h - y_math), (x_math - 1)
-                # 放置小写'a'（未携带）
+                # Place lowercase 'a' for agents carrying nothing.
                 agent_mesh = Mesh((y, x), np.array([['a']], dtype=str), static=False, name=env_name)
                 agent_mesh.place(self.grid, self.mesh_map)
                 self.agent_meshes[env_name] = agent_mesh
                 self.meshes.append(agent_mesh)
-                print(f"DEBUG: [_reset_with_custom_map] Agent {env_name} (from json '{json_name}') 放置在 (x={x_math},y={y_math}) -> grid(y={y},x={x})")
+                print(f"DEBUG: [_reset_with_custom_map] Agent {env_name} (from json '{json_name}') placed at (x={x_math},y={y_math}) -> grid(y={y},x={x})")
 
-            # 5) 任务专用设置（Foraging）
+            # 5) Task-specific settings (Foraging).
             if self.task == 'Foraging':
                 task_obj = self.tasks[self.task]
-                # 目标物品（计分阈值）来自 task.scoring
+                # Target items (scoring thresholds) come from task.scoring.
                 scoring = task_cfg.get('scoring', {}) or {}
                 if isinstance(scoring, dict) and scoring:
-                    # 转换为 int
+                    # Convert to int.
                     converted = {}
                     for k, v in scoring.items():
                         try:
                             converted[k] = int(v)
                         except Exception:
-                            print(f"WARNING: [_reset_with_custom_map] scoring项 {k} 值非法: {v}")
+                            print(f"WARNING: [_reset_with_custom_map] Invalid scoring value for {k}: {v}")
                     if converted:
                         task_obj.target_items = converted
-                        print(f"DEBUG: [_reset_with_custom_map] 覆盖目标物品: {task_obj.target_items}")
-                # 初始化资源状态
+                        print(f"DEBUG: [_reset_with_custom_map] Override target items: {task_obj.target_items}")
+                # Initialize resource state.
                 task_obj.resource_state = {name: None for name in self.agents}
-                print(f"DEBUG: [_reset_with_custom_map] Foraging 资源状态初始化，共{len(task_obj.resource_state)}个agent")
+                print(f"DEBUG: [_reset_with_custom_map] Initialized Foraging resource state for {len(task_obj.resource_state)} agents")
 
-            # 6) 集成地形系统（确保两层架构与terrain_adapter一致）
-            print("DEBUG: [_reset_with_custom_map] 集成增强地形系统")
+            # 6) Integrate terrain, keeping the two-layer architecture consistent with terrain_adapter.
+            print("DEBUG: [_reset_with_custom_map] Integrating enhanced terrain system")
             integrate_terrain_system(self)
 
-            # 7) 同步旧系统的 position_items 到增强地形（确保渲染能显示 w/s/S）
+            # 7) Synchronize legacy position_items to enhanced terrain so rendering displays w/s/S.
             try:
                 sync_count = 0
                 for pos, items in list(self.position_items.items()):
@@ -2010,14 +2010,14 @@ class MASEnvironment(Environment):
                             terrain = self.terrain_adapter.get_terrain_at(pos)
                             if terrain and hasattr(terrain, 'add_item'):
                                 ok = terrain.add_item(it.item_type, it.quantity)
-                                print(f"DEBUG: [_reset_with_custom_map] 同步物品到terrain: pos={pos}, {it.item_type}x{it.quantity}, ok={ok}")
+                                print(f"DEBUG: [_reset_with_custom_map] Synchronizing items to terrain: pos={pos}, {it.item_type}x{it.quantity}, ok={ok}")
                                 sync_count += 1
-                print(f"DEBUG: [_reset_with_custom_map] 物品同步完成，共同步 {sync_count} 条")
+                print(f"DEBUG: [_reset_with_custom_map] Item synchronization complete: {sync_count} entries")
             except Exception as e:
-                print(f"WARNING: [_reset_with_custom_map] 物品同步异常: {e}")
+                print(f"WARNING: [_reset_with_custom_map] Item synchronization error: {e}")
 
         except Exception as e:
-            print(f"ERROR: [_reset_with_custom_map] 构建自定义地图异常: {e}")
+            print(f"ERROR: [_reset_with_custom_map] Custom map construction error: {e}")
             raise
 
     def is_done(self):
@@ -2025,32 +2025,32 @@ class MASEnvironment(Environment):
             task_done = self.tasks[self.task].is_done(self)
             if task_done or self.round >= self.max_round:
                 self.done = True
-                # 🎯 新增: 实验结束时停止输出重定向
+                # Stop output redirection when the experiment ends.
                 self.cleanup_output_logging()
-                # 🎯 新增: 在结束时写入关键信息到 meta_log.json
+                # Write key information to meta_log.json at completion.
                 try:
                     if hasattr(self.logger, 'finalize_meta') and callable(self.logger.finalize_meta):
                         self.logger.finalize_meta(self)
                 except Exception as e:
-                    print(f"WARNING: [META] 写入结束摘要失败: {e}")
+                    print(f"WARNING: [META] Failed to write completion summary: {e}")
                 return True
             return False
         return True
 
     def cleanup_output_logging(self):
-        """清理输出重定向"""
+        """Clean up output redirection."""
         if self.output_manager and self.output_manager.is_redirected:
-            print(f"DEBUG: [OUTPUT_LOGGER] 实验结束，停止输出重定向")
+            print(f"DEBUG: [OUTPUT_LOGGER] Experiment ended; stopping output redirection")
             self.output_manager.stop_logging()
             if self.log_file_path:
-                print(f"DEBUG: [OUTPUT_LOGGER] 终端输出已保存到: {self.log_file_path}")
+                print(f"DEBUG: [OUTPUT_LOGGER] Terminal output saved to: {self.log_file_path}")
 
     def __del__(self):
-        """析构函数，确保输出重定向被正确清理"""
+        """Ensure output redirection is cleaned up during destruction."""
         try:
             self.cleanup_output_logging()
         except Exception:
-            pass  # 避免析构函数中的异常
+            pass  # Suppress exceptions in the destructor.
 
     def obs(self, agent):
         if agent is None:
@@ -2066,7 +2066,7 @@ class MASEnvironment(Environment):
         view = self.get_view(name)
         x_img, y_img = self.agent_meshes[name].pos[1], self.agent_meshes[name].pos[0]
         agent_pos = (y_img, x_img)
-        # 统一对外数学坐标用于距离与展示
+        # Use mathematical coordinates consistently for external distances and display.
         x, y = to_math_xy(x_img, y_img, self.height)
         # get all visible messages
         visible_messages = self.get_agent_visible_messages(name)
@@ -2076,11 +2076,11 @@ class MASEnvironment(Environment):
         # simplified tables info for agents: only position and remaining_capacity
         tables_info = self.get_visible_tables(name)
 
-        # 新增：获取通信范围内的Agent位置信息
+        # Get agent positions within communication range.
         agents_in_communication_range = self.get_agent_positions_in_communication_range(name)
-        print(f"DEBUG: obs - {name} 通信范围内Agent数量: {len(agents_in_communication_range)}")
+        print(f"DEBUG: obs - {name} agents within communication range: {len(agents_in_communication_range)}")
 
-        # 显式交互信息：当前格子物品与可放置剩余容量（仅使用新地形系统）
+        # Explicit interaction: current-cell items and remaining placement capacity, using only the new terrain system.
         tile_items = self._get_items_at_position(agent_pos)
         tile_free_capacity = 0
         tile_remaining_by_type = None
@@ -2090,19 +2090,19 @@ class MASEnvironment(Environment):
                 cur_total = int(terrain.get_items_total_quantity()) if hasattr(terrain, 'get_items_total_quantity') else 0
                 cap_here = int(getattr(terrain, 'capacity', 0) or 0)
                 tile_free_capacity = max(0, cap_here - cur_total)
-            # 要求：Table 只提供剩余容量，不暴露物品
+            # Tables expose only remaining capacity, not their items.
             if terrain and getattr(terrain, 'terrain_type', '') == 'table':
                 tile_items = {}
-                # 若支持按类型容量，补充当前格子的 per-type 剩余
+                # Include the current cell's per-type remaining capacity when supported.
                 try:
                     if hasattr(terrain, 'get_remaining_by_type') and (getattr(terrain, 'capacity_by_type', None) or getattr(terrain, 'per_type_default', None) is not None):
                         tile_remaining_by_type = terrain.get_remaining_by_type(['wood', 'sand', 'stone'])
                 except Exception:
                     pass
         except Exception as e:
-            print(f"WARNING: obs 计算tile_free_capacity异常: {e}")
+            print(f"WARNING: obs failed to calculate tile_free_capacity: {e}")
 
-        # 上一轮动作反馈（如有）
+        # Previous-round action feedback, if available.
         last_feedback = None
         try:
             if hasattr(self, 'last_action_feedback'):
@@ -2110,7 +2110,7 @@ class MASEnvironment(Environment):
         except Exception:
             last_feedback = None
 
-        # 增强库存：构造更直观的库存状态（若启用）
+        # Build intuitive inventory state when enhanced inventory is enabled.
         inventory_info = None
         try:
             agent_obj = self.agents.get(name)
@@ -2126,9 +2126,9 @@ class MASEnvironment(Environment):
                     'display': inv_disp
                 }
         except Exception as e:
-            print(f"WARNING: obs 构建增强库存信息异常: {e}")
+            print(f"WARNING: obs failed to build enhanced inventory information: {e}")
 
-        # 选择性提供：基于 Agent 的统一记忆（KB），给出最近的 tables/items
+        # Optionally provide nearest tables/items from the agent's unified KB memory.
         kb_nearest_tables = []
         kb_nearest_items = []
         try:
@@ -2179,7 +2179,7 @@ class MASEnvironment(Environment):
                         except Exception:
                             pass
                         tables.append(entry)
-                        # 不把 table 上的物品计入“KB 最近物品”提示
+                        # Exclude items on tables from nearest-KB-item hints.
                         continue
                     its = rec.get('items') or {}
                     if its:
@@ -2200,7 +2200,7 @@ class MASEnvironment(Environment):
             kb_nearest_tables = []
             kb_nearest_items = []
 
-        # 个人贡献（非上帝视角）：仅反馈该Agent累计在桌面上的投递量
+        # Individual contribution only: report this agent's cumulative deliveries to tables.
         my_contrib = {}
         try:
             my_contrib = dict(getattr(self, 'agent_contributions', {}).get(name, {}))
@@ -2219,7 +2219,7 @@ class MASEnvironment(Environment):
             'messages': visible_messages,
             'name': name,
             'capacity_info': capacity_info,
-            'agents_in_communication_range': agents_in_communication_range,  # 新增字段
+            'agents_in_communication_range': agents_in_communication_range,  # Additional field
             'explicit_interaction': bool(getattr(self, 'explicit_interaction_enabled', False)),
             'tile_items_counts': tile_items,
             'tile_placeable_free_capacity': tile_free_capacity,
@@ -2230,9 +2230,9 @@ class MASEnvironment(Environment):
             'tables_info': tables_info,
             'kb_nearest_tables': kb_nearest_tables,
             'kb_nearest_items': kb_nearest_items,
-            # 非上帝视角：仅提供本人贡献
+            # Expose only this agent's contribution, without omniscient information.
             'my_contribution': my_contrib,
-            # 新增：消息记忆（按需展示）
+            # Display message memory as needed.
             'recent_messages_sent': recent_sent,
             'recent_messages_received': recent_recv,
             **self.tasks[self.task].task_obs(agent)
@@ -2266,20 +2266,20 @@ class MASEnvironment(Environment):
         for msg in self.messages:
             if msg['round'] == self.round - 1:  # Messages from the previous round
                 speaker_name = msg['agent_name']
-                # 使用通信距离判断而不是观测距离
+                # Use communication range rather than observation range.
                 if self.is_in_communication_range(name, speaker_name):
                     recipients = msg.get('recipients', None)
                     deliver = False
-                    # 严格点对点：只有显式列出收件人才投递；忽略None(广播)与空列表
+                    # Strict P2P: deliver only to explicit recipients; ignore None (broadcast) and empty lists.
                     if isinstance(recipients, list) and len(recipients) > 0:
                         deliver = name in recipients
                     else:
                         deliver = False
-                    print(f"DEBUG: notify - [P2P] 检查消息投递: from={speaker_name} -> to={name}, recipients={recipients}, deliver={deliver}")
+                    print(f"DEBUG: notify - [P2P] Checking delivery: from={speaker_name} -> to={name}, recipients={recipients}, deliver={deliver}")
                     if deliver:
                         agent.notify(speaker_name, msg['message'])
-                        print(f"DEBUG: notify - {name} 收到来自 {speaker_name} 的消息: {msg['message'][:50]}...")
-                        # 更新消息记忆（recv）
+                        print(f"DEBUG: notify - {name} received a message from {speaker_name}: {msg['message'][:50]}...")
+                        # Update received-message memory.
                         try:
                             bundle = getattr(agent, 'mechanisms', None)
                             if bundle is not None:
@@ -2299,12 +2299,12 @@ class MASEnvironment(Environment):
                                 self._sync_recent_msgs_from_memory(name)
                             elif self.enable_message_memory:
                                 self.recent_msgs[name]['recv'].append({'from': speaker_name, 'message': msg['message'], 'round': self.round - 1})
-                            print(f"DEBUG: [MSG_MEMORY][RECV] {name} <- {speaker_name} 记录recv")
+                            print(f"DEBUG: [MSG_MEMORY][RECV] {name} <- {speaker_name} recorded received message")
                         except Exception as e:
-                            print(f"WARNING: [MSG_MEMORY][RECV] 记录失败: {e}")
+                            print(f"WARNING: [MSG_MEMORY][RECV] Recording failed: {e}")
 
     def is_visible(self, observer_name, target_name):
-        """判断target是否在observer的观测距离内（详细视野范围）"""
+        """Check whether the target is within the observer's detailed observation range."""
         if observer_name not in self.agent_meshes or target_name not in self.agent_meshes:
             return False
 
@@ -2315,13 +2315,13 @@ class MASEnvironment(Environment):
         half_view = view_size // 2
 
         is_in_view = abs(observer_x - target_x) <= half_view and abs(observer_y - target_y) <= half_view
-        print(f"DEBUG: is_visible - {observer_name} 观测 {target_name}: 距离(dx={abs(observer_x - target_x)}, dy={abs(observer_y - target_y)}), 观测范围: {half_view}, 结果: {is_in_view}")
+        print(f"DEBUG: is_visible - {observer_name} observing {target_name}: distance(dx={abs(observer_x - target_x)}, dy={abs(observer_y - target_y)}), view range={half_view}, result={is_in_view}")
         return is_in_view
 
     def is_in_communication_range(self, observer_name, target_name):
-        """判断target是否在observer的通信距离内"""
+        """Check whether the target is within the observer's communication range."""
         if observer_name not in self.agent_meshes or target_name not in self.agent_meshes:
-            print(f"DEBUG: is_in_communication_range - Agent不存在: {observer_name} 或 {target_name}")
+            print(f"DEBUG: is_in_communication_range - agent not found: {observer_name} or {target_name}")
             return False
 
         observer_x, observer_y = self.agent_meshes[observer_name].pos[1], self.agent_meshes[observer_name].pos[0]
@@ -2331,7 +2331,7 @@ class MASEnvironment(Environment):
         half_comm = communication_size // 2
 
         is_in_comm = abs(observer_x - target_x) <= half_comm and abs(observer_y - target_y) <= half_comm
-        print(f"DEBUG: is_in_communication_range - {observer_name} 通信 {target_name}: 距离(dx={abs(observer_x - target_x)}, dy={abs(observer_y - target_y)}), 通信范围: {half_comm}, 结果: {is_in_comm}")
+        print(f"DEBUG: is_in_communication_range - {observer_name} communicating with {target_name}: distance(dx={abs(observer_x - target_x)}, dy={abs(observer_y - target_y)}), communication range={half_comm}, result={is_in_comm}")
         return is_in_comm
 
     # ================= Routing helpers =================
@@ -2451,14 +2451,14 @@ class MASEnvironment(Environment):
         return arr
 
     def _ring_order_id(self, name: str, obs: dict) -> list[str]:
-        """ID 顺序成环：按名称的自然数值后缀排序（如 Agent_0, Agent_1,...）。"""
+        """Form an ID-ordered ring by natural numeric name suffix, e.g. Agent_0, Agent_1."""
         agents_info = obs.get('agents_in_communication_range', {}) or {}
         names = [name] + [k for k in agents_info.keys() if k != name]
         import re
         def sort_key(k):
             m = re.search(r'\d+$', str(k))
             return (str(k) if m is None else int(m.group()))
-        # 为保证稳定性，先按是否有数字后缀，再按数值/字符串
+        # For stability, sort first by numeric-suffix presence, then by number/string.
         def full_key(k):
             import re
             m = re.search(r'\d+$', str(k))
@@ -2469,7 +2469,7 @@ class MASEnvironment(Environment):
         return order
 
     def _ring_order_random(self, name: str, obs: dict) -> list[str]:
-        """每轮随机成环（可复现）：基于环境 seed 与当前 round 生成固定随机序列。"""
+        """Form a reproducible random ring each round using the environment seed and current round."""
         agents_info = obs.get('agents_in_communication_range', {}) or {}
         names = [name] + [k for k in agents_info.keys() if k != name]
         import random
@@ -2479,16 +2479,16 @@ class MASEnvironment(Environment):
         return order
 
     def get_agent_positions_in_communication_range(self, agent_name):
-        """获取通信范围内其他Agent的位置信息"""
+        """Return positions of other agents within communication range."""
         if agent_name not in self.agent_meshes:
-            print(f"DEBUG: get_agent_positions_in_communication_range - Agent {agent_name} 不存在")
+            print(f"DEBUG: get_agent_positions_in_communication_range - agent {agent_name} does not exist")
             return {}
 
         agent_positions = {}
-        print(f"DEBUG: 开始获取 {agent_name} 通信范围内的Agent位置")
+        print(f"DEBUG: Getting agent positions within communication range of {agent_name}")
 
         for other_name, other_mesh in self.agent_meshes.items():
-            if other_name != agent_name:  # 排除自己
+            if other_name != agent_name:  # Exclude self.
                 in_comm_range = self.is_in_communication_range(agent_name, other_name)
                 in_view_range = self.is_visible(agent_name, other_name)
 
@@ -2497,10 +2497,10 @@ class MASEnvironment(Environment):
                     pos_x, pos_y = to_math_xy(pos_x_img, pos_y_img, self.height)
                     info = {'position': {'x': pos_x, 'y': pos_y}}
 
-                    # 只有在观测距离内才提供资源信息
+                    # Provide resource information only within observation range.
                     if in_view_range:
                         carrying_resource = None
-                        # 优先使用增强库存系统判定
+                        # Prefer enhanced inventory when determining carrying state.
                         agent_obj = self.agents.get(other_name)
                         if agent_obj is not None and hasattr(agent_obj, 'enable_inventory') and agent_obj.enable_inventory:
                             try:
@@ -2515,20 +2515,20 @@ class MASEnvironment(Environment):
                         info.update({
                             'carrying_resource': carrying_resource,
                             'symbol': 'A' if carrying_resource else 'a',
-                            'in_view_range': True  # 标记在观测范围内
+                            'in_view_range': True  # Within observation range.
                         })
-                        print(f"DEBUG: 观测范围内发现Agent {other_name} 位置(数学坐标): ({pos_x}, {pos_y}), 携带资源: {carrying_resource}")
+                        print(f"DEBUG: Agent {other_name} visible at mathematical coordinates ({pos_x}, {pos_y}), carrying resource: {carrying_resource}")
                     else:
                         info.update({
-                            'carrying_resource': None,  # 明确设置为None
-                            'symbol': '?',  # 未知状态符号
-                            'in_view_range': False  # 标记不在观测范围内
+                            'carrying_resource': None,  # Explicitly unknown.
+                            'symbol': '?',  # Unknown-state symbol.
+                            'in_view_range': False  # Outside observation range.
                         })
-                        print(f"DEBUG: 通信范围内发现Agent {other_name} 位置(数学坐标): ({pos_x}, {pos_y}), 资源状态: 未知")
+                        print(f"DEBUG: Agent {other_name} within communication range at mathematical coordinates ({pos_x}, {pos_y}), resource state: unknown")
 
                     agent_positions[other_name] = info
 
-        print(f"DEBUG: {agent_name} 通信范围内总共有 {len(agent_positions)} 个Agent")
+        print(f"DEBUG: {agent_name} has {len(agent_positions)} agents within communication range")
         return agent_positions
 
     def get_agent_visible_messages(self, agent_name):
@@ -2539,21 +2539,21 @@ class MASEnvironment(Environment):
         for msg in self.messages:
             if msg['round'] == self.round - 1:  # the past frame
                 speaker_name = msg['agent_name']
-                # 使用通信距离判断而不是观测距离
+                # Use communication range rather than observation range.
                 if self.is_in_communication_range(agent_name, speaker_name):
                     recipients = msg.get('recipients', None)
                     deliver = False
-                    # 严格点对点：只有显式列出收件人才投递；忽略None(广播)与空列表
+                    # Strict P2P: deliver only to explicit recipients; ignore None (broadcast) and empty lists.
                     if isinstance(recipients, list) and len(recipients) > 0:
                         deliver = agent_name in recipients
                     else:
                         deliver = False
-                    print(f"DEBUG: get_agent_visible_messages - [P2P] 检查消息可见性: from={speaker_name} -> to={agent_name}, recipients={recipients}, deliver={deliver}")
+                    print(f"DEBUG: get_agent_visible_messages - [P2P] Checking message visibility: from={speaker_name} -> to={agent_name}, recipients={recipients}, deliver={deliver}")
                     if deliver:
                         visible_messages.append(msg)
-                        print(f"DEBUG: get_agent_visible_messages - {agent_name} 可以接收来自 {speaker_name} 的消息")
+                        print(f"DEBUG: get_agent_visible_messages - {agent_name} can receive messages from {speaker_name}")
 
-        print(f"DEBUG: {agent_name} 可接收的消息总数: {len(visible_messages)}")
+        print(f"DEBUG: {agent_name} total receivable messages: {len(visible_messages)}")
         return visible_messages
 
     def _is_in_rendered_view_window(self, center_x, center_y, grid_x, grid_y):
@@ -2573,21 +2573,21 @@ class MASEnvironment(Environment):
             return {}
 
         capacity_info = {}
-        resource_detail_info = {}  # 新增：详细资源类型信息（含剩余容量）
+        resource_detail_info = {}  # Detailed resource types, including remaining capacity.
 
         agent_mesh = self.agent_meshes[agent_name]
         agent_x, agent_y = agent_mesh.pos[1], agent_mesh.pos[0]
         view_size = self.view_size
 
-        print(f"DEBUG: 获取智能体{agent_name}的容量信息，智能体位置({agent_x}, {agent_y})，视野大小{view_size}")
+        print(f"DEBUG: Getting capacity information for agent {agent_name}, position=({agent_x}, {agent_y}), view_size={view_size}")
 
-        # 两层架构：地形类型映射
+        # Two-layer architecture: terrain type mapping.
         terrain_type_mapping = {
-            'T': 'table',       # 工作台地形
-            'r': 'resource',    # 资源地形（可放置wood/sand/stone物品）
-            'F': 'forest',      # 森林地形
-            'G': 'grass',       # 草地地形
-            '.': 'empty',       # 空地（也可存储物品）
+            'T': 'table',       # Table terrain.
+            'r': 'resource',    # Resource terrain (stores wood/sand/stone).
+            'F': 'forest',      # Forest terrain.
+            'G': 'grass',       # Grass terrain.
+            '.': 'empty',       # Empty ground, also supports storage.
         }
 
         # Check all meshes in the environment
@@ -2596,15 +2596,15 @@ class MASEnvironment(Environment):
                 mesh_x, mesh_y = mesh.pos[1], mesh.pos[0]
                 # Check if this mesh is within the agent's view
                 if self._is_in_rendered_view_window(agent_x, agent_y, mesh_x, mesh_y):
-                    # 检查支持物品存储的地形类型（包含空地'.'）
+                    # Check terrain types supporting item storage, including empty ground '.'.
                     if mesh.name in ['T', 'r', 'F', 'G', '.']:
-                        # 计算总占用与剩余容量
+                        # Calculate total occupancy and remaining capacity.
                         total_qty = 0
                         items_list = []
                         if hasattr(mesh, 'items') and mesh.items:
                             for it in mesh.items:
                                 total_qty += int(getattr(it, 'quantity', 0) or 0)
-                                # 对于 table，不在视图详情中提供物品清单，只保留剩余容量
+                                # For tables, expose remaining capacity only, without item lists in view details.
                                 if getattr(mesh, 'name', None) == 'T':
                                     continue
                                 items_list.append({'type': it.item_type, 'quantity': it.quantity})
@@ -2614,20 +2614,20 @@ class MASEnvironment(Environment):
                         capacity_key = f"{mesh.name}({mesh_x},{mesh_y})"
                         capacity_info[capacity_key] = free_cap
 
-                        # 添加详细的地形类型信息（两层架构）
+                        # Add detailed terrain type information for the two-layer architecture.
                         terrain_name = terrain_type_mapping.get(mesh.name, mesh.name)
-                        # 对外暴露时，位置使用数学坐标
+                        # Expose positions using mathematical coordinates.
                         out_x, out_y = to_math_xy(mesh_x, mesh_y, self.height)
                         rec = {
-                            'terrain_type': terrain_name,      # 地形层信息
+                            'terrain_type': terrain_name,      # Terrain layer information.
                             'display_symbol': mesh.name,
                             'position': (out_x, out_y),
-                            'capacity': int(getattr(mesh, 'capacity', 0)),  # 总容量
-                            'item_count': total_qty,                           # 物品总数量（数量之和）
-                            'remaining_capacity': free_cap,                   # 剩余容量
+                            'capacity': int(getattr(mesh, 'capacity', 0)),  # Total capacity.
+                            'item_count': total_qty,                           # Total quantity, summed across items.
+                            'remaining_capacity': free_cap,                   # Remaining capacity.
                             'items': items_list
                         }
-                        # Table：附加 per-type 剩余（若支持）
+                        # Tables: attach remaining capacity by type when supported.
                         try:
                             if terrain_name == 'table' and hasattr(mesh, 'get_remaining_by_type') and (getattr(mesh, 'capacity_by_type', None) or getattr(mesh, 'per_type_default', None) is not None):
                                 rec['remaining_by_type'] = mesh.get_remaining_by_type(['wood', 'sand', 'stone'])
@@ -2635,13 +2635,13 @@ class MASEnvironment(Environment):
                             pass
                         resource_detail_info[capacity_key] = rec
 
-                        # print(f"DEBUG: 智能体{agent_name}视野内发现{terrain_name}地形在({mesh_x}, {mesh_y})，容量{mesh.capacity}，物品数量{len(getattr(mesh, 'items', []))}")
+                        # print(f"DEBUG: Agent {agent_name} sees {terrain_name} at ({mesh_x}, {mesh_y}), capacity={mesh.capacity}, item entries={len(getattr(mesh, 'items', []))}")
 
-        print(f"DEBUG: 智能体{agent_name}共发现{len(capacity_info)}个资源")
+        print(f"DEBUG: Agent {agent_name} found {len(capacity_info)} resources")
 
-        # 将详细信息合并到返回结果中
+        # Merge details into the returned result.
         result = capacity_info.copy()
-        result['_resource_details'] = resource_detail_info  # 添加详细信息
+        result['_resource_details'] = resource_detail_info  # Attach details.
         return result
 
     def get_visible_tables(self, agent_name):
@@ -2669,10 +2669,10 @@ class MASEnvironment(Environment):
                     total_qty = 0
                 cap = int(getattr(mesh, 'capacity', 0) or 0)
                 free_cap = max(0, cap - total_qty)
-                # 对外暴露时，位置使用数学坐标
+                # Expose positions using mathematical coordinates.
                 out_x, out_y = to_math_xy(mesh_x, mesh_y, self.height)
                 info = {'position': (out_x, out_y), 'remaining_capacity': free_cap}
-                # 若table支持按类型容量，附加各类型剩余（wood/sand/stone）
+                # Attach remaining wood/sand/stone capacities when the table supports per-type limits.
                 try:
                     if hasattr(mesh, 'get_remaining_by_type') and (getattr(mesh, 'capacity_by_type', None) or getattr(mesh, 'per_type_default', None) is not None):
                         info['remaining_by_type'] = mesh.get_remaining_by_type(['wood', 'sand', 'stone'])
@@ -2690,44 +2690,44 @@ class MASEnvironment(Environment):
         result = {'success': False}
         original_move_action = action.get('move', 'STAY')
 
-        print(f"DEBUG: [ACT] {name} 提交动作: {original_move_action}")
+        print(f"DEBUG: [ACT] {name} submitted action: {original_move_action}")
 
-        # process move - 先记录移动意图，在update阶段统一处理冲突
+        # Record movement intent; resolve conflicts together during update.
         if 'move' in action and action['move'] in dirc_map:
             move_action = action['move']
             if move_action == 'STAY':
-                # STAY动作总是成功
+                # STAY always succeeds.
                 result['success'] = True
-                print(f"DEBUG: [ACT] {name} STAY动作立即成功")
+                print(f"DEBUG: [ACT] {name} STAY succeeded immediately")
             else:
-                # 记录移动意图，在update阶段统一处理
-                result['success'] = True  # 先标记为成功，实际移动在update阶段处理
-                print(f"DEBUG: [ACT] {name} 移动动作 {move_action} 已记录，将在update阶段处理")
+                # Record movement intent for joint processing during update.
+                result['success'] = True  # Provisional success; actual movement occurs during update.
+                print(f"DEBUG: [ACT] {name} movement {move_action} recorded for update")
 
-        # 🎯 修改：PICK_UP / PUT_DOWN 在 act 阶段仅记录意图，不执行；统一在 update 阶段执行并记录
+        # In act, record PICK_UP/PUT_DOWN intent only; execute and log both during update.
         elif 'move' in action and action['move'] == Actions.PICK_UP:
-            result['success'] = True  # 接收动作成功，实际执行结果在update阶段决定
-            print(f"DEBUG: [ACT] {name} 记录PICK_UP意图，将在update阶段执行")
+            result['success'] = True  # Action accepted; execution success is determined during update.
+            print(f"DEBUG: [ACT] {name} PICK_UP intent recorded for update")
 
         elif 'move' in action and action['move'] == Actions.PUT_DOWN:
-            result['success'] = True  # 接收动作成功，实际执行结果在update阶段决定
-            print(f"DEBUG: [ACT] {name} 记录PUT_DOWN意图，将在update阶段执行")
+            result['success'] = True  # Action accepted; execution success is determined during update.
+            print(f"DEBUG: [ACT] {name} PUT_DOWN intent recorded for update")
 
-        # process msg（禁用动作阶段直接发送消息，改为与action共享同轮obs的预更新消息阶段）
+        # Disable direct action-phase messaging; use pre-update messaging sharing the action's observation.
         if 'speak' in action and action['speak']:
-            print(f"DEBUG: [ACT][MSG][IGNORED] {name} 在动作阶段尝试发送消息被忽略（已改为预更新P2P消息阶段）；尝试内容: '{action.get('speak','')[:60]}'")
-            print(f"DEBUG: [ACT][MSG][IGNORED] 请在与action共享obs的消息阶段由环境逐个目标决策发送。")
+            print(f"DEBUG: [ACT][MSG][IGNORED] {name} action-phase message ignored (use the pre-update P2P phase); attempted content: '{action.get('speak','')[:60]}'")
+            print(f"DEBUG: [ACT][MSG][IGNORED] Let the environment decide per target during the message phase sharing the action observation.")
 
-        # 🎯 统一：所有动作（包括 STAY）均延迟到 update 阶段统一写日志
-        print(f"DEBUG: [ACT] {name} {original_move_action} 动作已记录，将在本轮末统一写日志")
-        # 保存动作信息，在update阶段执行后再记录
+        # Log all actions, including STAY, together during update.
+        print(f"DEBUG: [ACT] {name} action {original_move_action} recorded for end-of-round logging")
+        # Save action information and log after execution during update.
         self.delayed_actions = getattr(self, 'delayed_actions', {})
-        # 捕获本轮可见消息（投递成功的上一轮消息）以便后续日志对齐
+        # Capture visible messages delivered from the previous round for aligned logging.
         visible_msgs = self.get_agent_visible_messages(name)
         msgs_summary = [{'from': m.get('agent_name'), 'text': m.get('message')}
                         for m in visible_msgs]
-        print(f"DEBUG: [ACT] {name} 本轮可见消息条数: {len(msgs_summary)}")
-        # 记录交互前库存状态（增强库存）
+        print(f"DEBUG: [ACT] {name} visible messages this round: {len(msgs_summary)}")
+        # Record enhanced inventory before interaction.
         agent_before = self.agents.get(name)
         inv_before_total = None
         inv_before_type = None
@@ -2737,10 +2737,10 @@ class MASEnvironment(Environment):
                 inv_before_total = agent_before.get_total_carrying()
                 inv_before_type = agent_before.get_carrying_item_type()
                 inv_before_display = agent_before.get_inventory_display()
-                print(f"DEBUG: [ACT] {name} 交互前库存: total={inv_before_total}, type={inv_before_type}, display='{inv_before_display}'")
+                print(f"DEBUG: [ACT] {name} inventory before interaction: total={inv_before_total}, type={inv_before_type}, display='{inv_before_display}'")
             except Exception as e:
-                print(f"DEBUG: [ACT] {name} 读取交互前库存异常: {e}")
-        # 记录脚下方格快照（供日志/分析使用）
+                print(f"DEBUG: [ACT] {name} failed to read inventory before interaction: {e}")
+        # Snapshot the current cell for logging and analysis.
         capacity_snapshot = {}
         try:
             agent_pos = tuple(self.agent_meshes[name].pos)
@@ -2756,7 +2756,7 @@ class MASEnvironment(Environment):
                         if hasattr(terrain, 'get_items_total_quantity'):
                             cur_total = terrain.get_items_total_quantity()
                         tile_free = max(0, int(getattr(terrain, 'capacity', 0)) - int(cur_total))
-                    # 要求：Table 只提供剩余容量，不暴露物品。容量快照中也清空items。
+                    # Tables expose remaining capacity only; also clear items from capacity snapshots.
                     if getattr(terrain, 'terrain_type', '') == 'table':
                         tile_items = {}
             capacity_snapshot = {
@@ -2767,7 +2767,7 @@ class MASEnvironment(Environment):
             }
             print(f"DEBUG: [ACT] {name} capacity_snapshot: {capacity_snapshot}")
         except Exception as e:
-            print(f"WARNING: [ACT] 容量快照记录异常: {e}")
+            print(f"WARNING: [ACT] Capacity snapshot error: {e}")
         self.delayed_actions[name] = {
             'prompt': action.get('prompt', ''),
             'response': action.get('response', ''),
@@ -2778,7 +2778,7 @@ class MASEnvironment(Environment):
             'view': self.get_view(name),
             'usage': self.agents[name].brain.usage,
             'messages_received': msgs_summary,
-            # 子动作占位（消息阶段填充）
+            # Sub-action placeholders, populated during the message phase.
             'subactions': {
                 'message_phase': {
                     'decisions': [],
@@ -2786,7 +2786,7 @@ class MASEnvironment(Environment):
                 }
             },
             'capacity_snapshot': capacity_snapshot,
-            # 增强库存系统：记录交互前库存状态
+            # Enhanced inventory: record state before interaction.
             'inv_before_total': inv_before_total,
             'inv_before_type': inv_before_type,
             'inv_before_display': inv_before_display
@@ -2794,67 +2794,67 @@ class MASEnvironment(Environment):
 
         return result
 
-    # 🎯 新增：增强交互逻辑方法
+    # Enhanced interaction methods.
 
     def _validate_pick_up_preconditions(self, agent_name: str) -> Tuple[bool, str, Dict[str, Any]]:
-        """验证PICK_UP动作的前置条件"""
+        """Validate PICK_UP preconditions."""
         try:
-            print(f"DEBUG: [ENHANCED_PICK_UP] 开始验证 {agent_name} 的PICK_UP前置条件")
+            print(f"DEBUG: [ENHANCED_PICK_UP] Validating PICK_UP preconditions for {agent_name}")
 
-            # 1. 检查智能体是否存在
+            # 1. Check that the agent exists.
             if agent_name not in self.agents:
                 return False, f"Agent {agent_name} not found", {}
 
             agent = self.agents[agent_name]
 
-            # 2. 检查是否启用增强库存系统
+            # 2. Check whether enhanced inventory is enabled.
             if not getattr(agent, 'enable_inventory', False):
-                print(f"DEBUG: [ENHANCED_PICK_UP] {agent_name} 使用传统系统，跳过增强验证")
+                print(f"DEBUG: [ENHANCED_PICK_UP] {agent_name} uses the legacy system; skipping enhanced validation")
                 return True, "Traditional system", {}
 
-            # 3. 获取智能体位置
+            # 3. Get agent position.
             agent_mesh = self.agent_meshes[agent_name]
             agent_pos = tuple(agent_mesh.pos)
-            print(f"DEBUG: [ENHANCED_PICK_UP] {agent_name} 位置: {agent_pos}")
+            print(f"DEBUG: [ENHANCED_PICK_UP] {agent_name} position: {agent_pos}")
 
-            # 额外规则：Table 只允许放置，不允许拾取
+            # Tables allow deposits only, not pickups.
             try:
                 if hasattr(self, 'terrain_adapter') and self.terrain_adapter:
                     terrain = self.terrain_adapter.get_terrain_at(agent_pos)
                     if terrain and getattr(terrain, 'terrain_type', None) == 'table':
                         return False, "Cannot pick up from table (deposit-only)", {}
             except Exception as e:
-                print(f"WARNING: [ENHANCED_PICK_UP] 检查Table拾取限制异常: {e}")
+                print(f"WARNING: [ENHANCED_PICK_UP] Table pickup restriction check failed: {e}")
 
-            # 4. 检查当前位置是否有可拾取的物品
+            # 4. Check for items available at the current position.
             available_items = self._get_items_at_position(agent_pos)
             if not available_items:
                 return False, "No items available at current position", {}
 
-            print(f"DEBUG: [ENHANCED_PICK_UP] 当前位置可用物品: {available_items}")
+            print(f"DEBUG: [ENHANCED_PICK_UP] Available items at current position: {available_items}")
 
-            # 5. 检查智能体容量
+            # 5. Check agent capacity.
             remaining_capacity = agent.get_remaining_capacity()
             if remaining_capacity <= 0:
                 return False, f"Agent {agent_name} inventory is full", {}
 
-            print(f"DEBUG: [ENHANCED_PICK_UP] {agent_name} 剩余容量: {remaining_capacity}")
+            print(f"DEBUG: [ENHANCED_PICK_UP] {agent_name} remaining capacity: {remaining_capacity}")
 
-            # 6. 检查单物品类型约束
+            # 6. Check the single-item-type constraint.
             current_type = agent.get_carrying_item_type()
             compatible_items = {}
 
             if current_type is not None:
-                # 已经携带物品，只能拾取相同类型
+                # If already carrying items, pick up only the same type.
                 if current_type in available_items:
                     compatible_items[current_type] = available_items[current_type]
-                    print(f"DEBUG: [ENHANCED_PICK_UP] 单物品类型约束：只能拾取 {current_type}")
+                    print(f"DEBUG: [ENHANCED_PICK_UP] Single-item-type constraint: can pick up only {current_type}")
                 else:
                     return False, f"Single-item constraint: carrying {current_type}, no compatible items available", {}
             else:
-                # 没有携带物品，可以选择任何类型
+                # If carrying nothing, any item type is allowed.
                 compatible_items = available_items.copy()
-                print(f"DEBUG: [ENHANCED_PICK_UP] 没有单物品类型约束，所有物品都可拾取")
+                print(f"DEBUG: [ENHANCED_PICK_UP] No item-type restriction; all items are eligible")
 
             context = {
                 'agent_pos': agent_pos,
@@ -2864,41 +2864,41 @@ class MASEnvironment(Environment):
                 'current_type': current_type
             }
 
-            print(f"DEBUG: [ENHANCED_PICK_UP] {agent_name} 前置条件验证通过")
+            print(f"DEBUG: [ENHANCED_PICK_UP] {agent_name} preconditions passed")
             return True, "Preconditions satisfied", context
 
         except Exception as e:
-            print(f"ERROR: [ENHANCED_PICK_UP] 验证异常: {str(e)}")
+            print(f"ERROR: [ENHANCED_PICK_UP] Validation error: {str(e)}")
             return False, f"Validation error: {str(e)}", {}
 
     def _validate_put_down_preconditions(self, agent_name: str) -> Tuple[bool, str, Dict[str, Any]]:
-        """验证PUT_DOWN动作的前置条件"""
+        """Validate PUT_DOWN preconditions."""
         try:
-            print(f"DEBUG: [ENHANCED_PUT_DOWN] 开始验证 {agent_name} 的PUT_DOWN前置条件")
+            print(f"DEBUG: [ENHANCED_PUT_DOWN] Validating PUT_DOWN preconditions for {agent_name}")
 
-            # 1. 检查智能体是否存在
+            # 1. Check that the agent exists.
             if agent_name not in self.agents:
                 return False, f"Agent {agent_name} not found", {}
 
             agent = self.agents[agent_name]
 
-            # 2. 检查是否启用增强库存系统
+            # 2. Check whether enhanced inventory is enabled.
             if not getattr(agent, 'enable_inventory', False):
-                print(f"DEBUG: [ENHANCED_PUT_DOWN] {agent_name} 使用传统系统，跳过增强验证")
+                print(f"DEBUG: [ENHANCED_PUT_DOWN] {agent_name} uses the legacy system; skipping enhanced validation")
                 return True, "Traditional system", {}
 
-            # 3. 检查智能体是否携带物品
+            # 3. Check whether the agent carries items.
             if agent.get_total_carrying() == 0:
                 return False, f"Agent {agent_name} is not carrying any items", {}
 
-            print(f"DEBUG: [ENHANCED_PUT_DOWN] {agent_name} 携带物品: {agent.get_inventory_display()}")
+            print(f"DEBUG: [ENHANCED_PUT_DOWN] {agent_name} carried items: {agent.get_inventory_display()}")
 
-            # 4. 获取智能体位置
+            # 4. Get agent position.
             agent_mesh = self.agent_meshes[agent_name]
             agent_pos = tuple(agent_mesh.pos)
-            print(f"DEBUG: [ENHANCED_PUT_DOWN] {agent_name} 位置: {agent_pos}")
+            print(f"DEBUG: [ENHANCED_PUT_DOWN] {agent_name} position: {agent_pos}")
 
-            # 5. 检查当前位置是否可以放置物品
+            # 5. Check whether items can be placed at the current position.
             can_place, place_reason = self._can_place_items_at_position(agent_pos)
             if not can_place:
                 return False, f"Cannot place items at {agent_pos}: {place_reason}", {}
@@ -2911,17 +2911,17 @@ class MASEnvironment(Environment):
                 'place_reason': place_reason
             }
 
-            print(f"DEBUG: [ENHANCED_PUT_DOWN] {agent_name} 前置条件验证通过")
+            print(f"DEBUG: [ENHANCED_PUT_DOWN] {agent_name} preconditions passed")
             return True, "Preconditions satisfied", context
 
         except Exception as e:
-            print(f"ERROR: [ENHANCED_PUT_DOWN] 验证异常: {str(e)}")
+            print(f"ERROR: [ENHANCED_PUT_DOWN] Validation error: {str(e)}")
             return False, f"Validation error: {str(e)}", {}
 
     def _get_items_at_position(self, position: Tuple[int, int]) -> Dict[str, int]:
-        """获取指定位置的可拾取物品（仅来自新地形系统）。"""
+        """Return items available for pickup at a position, using only the new terrain system."""
         try:
-            print(f"DEBUG: [GET_ITEMS] 查询位置 {position} 的物品")
+            print(f"DEBUG: [GET_ITEMS] Querying items at {position}")
             y, x = position
             if hasattr(self, 'mesh_map') and 0 <= y < self.mesh_map.shape[0] and 0 <= x < self.mesh_map.shape[1]:
                 mesh_obj = self.mesh_map[y, x]
@@ -2929,61 +2929,61 @@ class MASEnvironment(Environment):
                     items = {}
                     for item in mesh_obj.items:
                         items[item.item_type] = items.get(item.item_type, 0) + item.quantity
-                    print(f"DEBUG: [GET_ITEMS] terrain系统找到物品: {items}")
+                    print(f"DEBUG: [GET_ITEMS] Terrain system found items: {items}")
                     return items
-            print(f"DEBUG: [GET_ITEMS] 位置 {position} 没有物品")
+            print(f"DEBUG: [GET_ITEMS] No items at {position}")
             return {}
         except Exception as e:
-            print(f"ERROR: [GET_ITEMS] 查询异常: {str(e)}")
+            print(f"ERROR: [GET_ITEMS] Query error: {str(e)}")
             return {}
 
     def _can_place_items_at_position(self, position: Tuple[int, int]) -> Tuple[bool, str]:
-        """检查指定位置是否可以放置物品"""
+        """Check whether items can be placed at the specified position."""
         try:
-            print(f"DEBUG: [CAN_PLACE] 检查位置 {position} 是否可放置物品")
+            print(f"DEBUG: [CAN_PLACE] Checking item placement at {position}")
 
-            # 检查是否是Table位置（通过mesh检查）
+            # Check the mesh to identify table positions.
             if hasattr(self, 'mesh_map'):
                 y, x = position
                 h, w = self.mesh_map.shape
-                print(f"DEBUG: [CAN_PLACE] mesh_map边界检查 position={position}, shape=({h},{w}))")
+                print(f"DEBUG: [CAN_PLACE] mesh_map boundary check: position={position}, shape=({h},{w}))")
                 if 0 <= y < h and 0 <= x < w:
                     mesh_obj = self.mesh_map[y, x]
                 else:
                     mesh_obj = None
                 if hasattr(mesh_obj, 'terrain_type') and mesh_obj.terrain_type == 'table':
                     if hasattr(mesh_obj, 'is_depleted') and not mesh_obj.is_depleted():
-                        print(f"DEBUG: [CAN_PLACE] 找到可用的Table")
+                        print(f"DEBUG: [CAN_PLACE] Available table found")
                         return True, "Table available"
                     else:
-                        print(f"DEBUG: [CAN_PLACE] Table已满")
+                        print(f"DEBUG: [CAN_PLACE] Table is full")
                         return False, "Table is full"
                 elif hasattr(mesh_obj, 'can_store_items') and mesh_obj.can_store_items:
-                    print(f"DEBUG: [CAN_PLACE] 可存储地形")
+                    print(f"DEBUG: [CAN_PLACE] Terrain supports storage")
                     return True, "Storage terrain available"
 
-            # 检查是否在网格边界内
+            # Check grid boundaries.
             if (0 <= position[0] < self.height and 0 <= position[1] < self.width):
                 terrain_char = self.grid[position[0], position[1]]
-                if terrain_char in ['.', 'G', 'F', 'T']:  # 可通行地形
-                    print(f"DEBUG: [CAN_PLACE] 可通行地形 {terrain_char}")
+                if terrain_char in ['.', 'G', 'F', 'T']:  # Passable terrain
+                    print(f"DEBUG: [CAN_PLACE] Passable terrain: {terrain_char}")
                     return True, f"Passable terrain {terrain_char}"
 
-            print(f"DEBUG: [CAN_PLACE] 位置 {position} 不适合放置物品")
+            print(f"DEBUG: [CAN_PLACE] Position {position} is unsuitable for item placement")
             return False, "Position not suitable for placing items"
 
         except Exception as e:
-            print(f"ERROR: [CAN_PLACE] 检查异常: {str(e)}")
+            print(f"ERROR: [CAN_PLACE] Check failed: {str(e)}")
             return False, f"Check error: {str(e)}"
 
     def _execute_enhanced_pick_up(self, agent_name: str, requested_qty: int | None = None, requested_type: str | None = None) -> Dict[str, Any]:
-        """执行增强的PICK_UP动作"""
-        print(f"DEBUG: [ENHANCED_PICK_UP] 开始执行 {agent_name} 的PICK_UP动作")
+        """Execute an enhanced PICK_UP action."""
+        print(f"DEBUG: [ENHANCED_PICK_UP] Executing PICK_UP for {agent_name}")
 
-        # 1. 前置条件验证
+        # 1. Validate preconditions.
         valid, reason, context = self._validate_pick_up_preconditions(agent_name)
         if not valid:
-            print(f"DEBUG: [ENHANCED_PICK_UP] 前置条件失败: {reason}")
+            print(f"DEBUG: [ENHANCED_PICK_UP] Preconditions failed: {reason}")
             return {
                 'success': False,
                 'result': ActionResult.FAILED_INVALID.value,
@@ -2992,7 +2992,7 @@ class MASEnvironment(Environment):
                 'agent_name': agent_name
             }
 
-        # 2. 如果是传统系统，不进行增强处理
+        # 2. Skip enhanced processing for the legacy system.
         if reason == "Traditional system":
             return {
                 'success': True,
@@ -3002,13 +3002,13 @@ class MASEnvironment(Environment):
                 'agent_name': agent_name
             }
 
-        # 3. 获取验证上下文
+        # 3. Get validation context.
         agent = self.agents[agent_name]
         agent_pos = context['agent_pos']
         compatible_items = context['compatible_items']
         remaining_capacity = context['remaining_capacity']
 
-        # 4. 选择拾取的物品类型和数量（显式优先）
+        # 4. Select pickup type and quantity, preferring explicit values.
         if not compatible_items:
             return {
                 'success': False,
@@ -3017,7 +3017,7 @@ class MASEnvironment(Environment):
                 'items_picked': {},
                 'agent_name': agent_name
             }
-        # 显式模式
+        # Explicit mode.
         if getattr(self, 'explicit_interaction_enabled', False):
             if requested_qty is None or requested_qty <= 0:
                 return {
@@ -3050,9 +3050,9 @@ class MASEnvironment(Environment):
                     'agent_name': agent_name
                 }
             random_quantity = requested_qty
-            print(f"DEBUG: [ENHANCED_PICK_UP][EXPLICIT] 使用指定数量: {selected_type} x{random_quantity} (max={max_pickable})")
+            print(f"DEBUG: [ENHANCED_PICK_UP][EXPLICIT] Using specified quantity: {selected_type} x{random_quantity} (max={max_pickable})")
         else:
-            # 随机模式（兼容旧逻辑）
+            # Random mode for legacy compatibility.
             available_types = list(compatible_items.keys())
             selected_type = random.choice(available_types)
             max_available = compatible_items[selected_type]
@@ -3066,10 +3066,10 @@ class MASEnvironment(Environment):
                     'agent_name': agent_name
                 }
             random_quantity = random.randint(1, max_pickable)
-            print(f"DEBUG: [ENHANCED_PICK_UP] 随机选择: {selected_type} x{random_quantity} (可选范围: 1-{max_pickable})")
+            print(f"DEBUG: [ENHANCED_PICK_UP] Random selection: {selected_type} x{random_quantity} (range: 1-{max_pickable})")
 
-        # 5. 执行拾取操作
-        # 从地形移除物品
+        # 5. Perform pickup.
+        # Remove items from terrain.
         success_removed = self._remove_items_from_position(agent_pos, selected_type, random_quantity)
         if not success_removed:
             return {
@@ -3080,10 +3080,10 @@ class MASEnvironment(Environment):
                 'agent_name': agent_name
             }
 
-        # 添加到智能体库存
+        # Add to agent inventory.
         success_added = agent.add_to_inventory(selected_type, random_quantity)
         if not success_added:
-            # 如果添加失败，需要回滚地形的移除操作
+            # Roll back terrain removal if inventory addition fails.
             self.add_item_at_position(agent_pos, selected_type, random_quantity)
             return {
                 'success': False,
@@ -3093,7 +3093,7 @@ class MASEnvironment(Environment):
                 'agent_name': agent_name
             }
 
-        print(f"DEBUG: [ENHANCED_PICK_UP] 执行成功: {agent_name} 拾取 {selected_type} x{random_quantity}")
+        print(f"DEBUG: [ENHANCED_PICK_UP] Success: {agent_name} picked up {selected_type} x{random_quantity}")
 
         return {
             'success': True,
@@ -3109,13 +3109,13 @@ class MASEnvironment(Environment):
         }
 
     def _execute_enhanced_put_down(self, agent_name: str, requested_qty: int | None = None) -> Dict[str, Any]:
-        """执行增强的PUT_DOWN动作"""
-        print(f"DEBUG: [ENHANCED_PUT_DOWN] 开始执行 {agent_name} 的PUT_DOWN动作")
+        """Execute an enhanced PUT_DOWN action."""
+        print(f"DEBUG: [ENHANCED_PUT_DOWN] Executing PUT_DOWN for {agent_name}")
 
-        # 1. 前置条件验证
+        # 1. Validate preconditions.
         valid, reason, context = self._validate_put_down_preconditions(agent_name)
         if not valid:
-            print(f"DEBUG: [ENHANCED_PUT_DOWN] 前置条件失败: {reason}")
+            print(f"DEBUG: [ENHANCED_PUT_DOWN] Preconditions failed: {reason}")
             return {
                 'success': False,
                 'result': ActionResult.FAILED_INVALID.value,
@@ -3124,7 +3124,7 @@ class MASEnvironment(Environment):
                 'agent_name': agent_name
             }
 
-        # 2. 如果是传统系统，不进行增强处理
+        # 2. Skip enhanced processing for the legacy system.
         if reason == "Traditional system":
             return {
                 'success': True,
@@ -3134,11 +3134,11 @@ class MASEnvironment(Environment):
                 'agent_name': agent_name
             }
 
-        # 3. 获取验证上下文
+        # 3. Get validation context.
         agent = self.agents[agent_name]
         agent_pos = context['agent_pos']
 
-        # 4. 获取当前携带的物品
+        # 4. Get currently carried items.
         if not agent.inventory_item:
             return {
                 'success': False,
@@ -3151,7 +3151,7 @@ class MASEnvironment(Environment):
         carrying_type = agent.inventory_item.item_type
         carrying_quantity = agent.inventory_item.quantity
 
-        # 5. 选择放下的数量（显式优先）
+        # 5. Select put-down quantity, preferring explicit values.
         if getattr(self, 'explicit_interaction_enabled', False):
             if requested_qty is None or requested_qty <= 0:
                 return {
@@ -3161,7 +3161,7 @@ class MASEnvironment(Environment):
                     'items_put_down': {},
                     'agent_name': agent_name
                 }
-            # 计算可放置剩余容量（总剩余 + 按类型剩余（如有））
+            # Compute placement capacity from total and optional per-type remaining capacity.
             free_cap = 0
             rem_type = None
             if hasattr(self, 'terrain_adapter') and self.terrain_adapter:
@@ -3171,12 +3171,12 @@ class MASEnvironment(Environment):
                         free_cap = int(terrain.get_remaining_total()) if hasattr(terrain, 'get_remaining_total') else max(0, int(getattr(terrain, 'capacity', 0)) - int(terrain.get_items_total_quantity() if hasattr(terrain, 'get_items_total_quantity') else 0))
                     except Exception:
                         free_cap = 0
-                    # 类型剩余（如受限）
+                    # Remaining capacity for the type, if limited.
                     try:
                         rem_type = terrain.get_remaining_for_type(carrying_type) if hasattr(terrain, 'get_remaining_for_type') else None
                     except Exception:
                         rem_type = None
-            # 综合上限
+            # Combined limit.
             type_cap_limit = rem_type if (rem_type is not None) else free_cap
             max_puttable = min(carrying_quantity, type_cap_limit)
             if requested_qty > max_puttable:
@@ -3188,10 +3188,10 @@ class MASEnvironment(Environment):
                     'agent_name': agent_name
                 }
             random_quantity = requested_qty
-            print(f"DEBUG: [ENHANCED_PUT_DOWN][EXPLICIT] 使用指定放下: {carrying_type} x{random_quantity} (携带总量: {carrying_quantity}, 总剩余: {free_cap}, 类型剩余: {rem_type})")
+            print(f"DEBUG: [ENHANCED_PUT_DOWN][EXPLICIT] Using specified put-down: {carrying_type} x{random_quantity} (carried={carrying_quantity}, total_remaining={free_cap}, type_remaining={rem_type})")
         else:
-            # 在随机模式下也受限于可放置最大值
-            # 重新计算上限（与显式一致）
+            # Random mode also respects maximum placement capacity.
+            # Recalculate the limit, as in explicit mode.
             free_cap = 0
             rem_type = None
             if hasattr(self, 'terrain_adapter') and self.terrain_adapter:
@@ -3216,10 +3216,10 @@ class MASEnvironment(Environment):
                     'agent_name': agent_name
                 }
             random_quantity = random.randint(1, max_puttable)
-            print(f"DEBUG: [ENHANCED_PUT_DOWN] 随机选择放下: {carrying_type} x{random_quantity} (携带总量: {carrying_quantity}, 总剩余: {free_cap}, 类型剩余: {rem_type})")
+            print(f"DEBUG: [ENHANCED_PUT_DOWN] Random put-down: {carrying_type} x{random_quantity} (carried={carrying_quantity}, total_remaining={free_cap}, type_remaining={rem_type})")
 
-        # 6. 执行放下操作
-        # 从智能体库存移除
+        # 6. Perform put-down.
+        # Remove from agent inventory.
         success_removed = agent.remove_from_inventory(carrying_type, random_quantity)
         if not success_removed:
             return {
@@ -3230,10 +3230,10 @@ class MASEnvironment(Environment):
                 'agent_name': agent_name
             }
 
-        # 添加到地形
+        # Add to terrain.
         success_added = self.add_item_at_position(agent_pos, carrying_type, random_quantity)
         if not success_added:
-            # 如果地形添加失败，需要回滚智能体库存
+            # Restore agent inventory if terrain addition fails.
             agent.add_to_inventory(carrying_type, random_quantity)
             return {
                 'success': False,
@@ -3243,7 +3243,7 @@ class MASEnvironment(Environment):
                 'agent_name': agent_name
             }
 
-        # 若放到桌子上，累计到个人贡献
+        # Accumulate individual contribution for deliveries to tables.
         try:
             terrain = self.terrain_adapter.get_terrain_at(agent_pos) if hasattr(self, 'terrain_adapter') and self.terrain_adapter else None
             if terrain and getattr(terrain, 'terrain_type', '') == 'table':
@@ -3251,9 +3251,9 @@ class MASEnvironment(Environment):
                 self.agent_contributions[agent_name][carrying_type] = int(self.agent_contributions[agent_name].get(carrying_type, 0)) + int(random_quantity)
                 print(f"DEBUG: [CONTRIB] {agent_name} +{random_quantity} {carrying_type} (table)")
         except Exception as e:
-            print(f"WARNING: [CONTRIB] 累计个人贡献失败: {e}")
+            print(f"WARNING: [CONTRIB] Failed to accumulate individual contribution: {e}")
 
-        print(f"DEBUG: [ENHANCED_PUT_DOWN] 执行成功: {agent_name} 放下 {carrying_type} x{random_quantity}")
+        print(f"DEBUG: [ENHANCED_PUT_DOWN] Success: {agent_name} put down {carrying_type} x{random_quantity}")
 
         return {
             'success': True,
@@ -3269,32 +3269,32 @@ class MASEnvironment(Environment):
         }
 
     def _remove_items_from_position(self, position: Tuple[int, int], item_type: str, quantity: int) -> bool:
-        """从指定位置移除物品"""
+        """Remove items from the specified position."""
         try:
-            print(f"DEBUG: [REMOVE_ITEMS] 从位置 {position} 移除 {item_type} x{quantity}")
+            print(f"DEBUG: [REMOVE_ITEMS] At {position}, removing {item_type} x{quantity}")
             y, x = position
             if hasattr(self, 'mesh_map') and 0 <= y < self.mesh_map.shape[0] and 0 <= x < self.mesh_map.shape[1]:
                 mesh_obj = self.mesh_map[y, x]
                 if hasattr(mesh_obj, 'remove_item'):
                     success = mesh_obj.remove_item(item_type, quantity)
-                    print(f"DEBUG: [REMOVE_ITEMS] terrain系统移除结果: {success}")
+                    print(f"DEBUG: [REMOVE_ITEMS] Terrain removal result: {success}")
                     return bool(success)
-            print(f"DEBUG: [REMOVE_ITEMS] 移除失败：位置 {position} 不支持移除或数量不足")
+            print(f"DEBUG: [REMOVE_ITEMS] Removal failed: position {position} does not support removal or has insufficient items")
             return False
         except Exception as e:
-            print(f"ERROR: [REMOVE_ITEMS] 移除异常: {str(e)}")
+            print(f"ERROR: [REMOVE_ITEMS] Removal error: {str(e)}")
             return False
 
     def add_item_at_position(self, position, item_type, quantity=1):
-        """在指定位置添加物品"""
-        print(f"DEBUG: [ITEM] 在位置 {position} 添加物品: {item_type} x{quantity}")
+        """Add items at the specified position."""
+        print(f"DEBUG: [ITEM] Adding items at {position}: {item_type} x{quantity}")
 
-        # 🎯 修复：严格容量校验；支持在 terrain_adapter 尚未初始化时使用 mesh_map
+        # Enforce capacity strictly; support mesh_map before terrain_adapter is initialized.
         terrain = None
-        # 1) 优先通过 terrain_adapter 获取永久地形
+        # 1) Prefer permanent terrain from terrain_adapter.
         if hasattr(self, 'terrain_adapter') and self.terrain_adapter:
             terrain = self.terrain_adapter.get_terrain_at(position)
-        # 2) 兜底：直接从 mesh_map 读取（在构建自定义地图初期 terrain_adapter 尚未集成时）
+        # 2) Fall back to mesh_map during early custom-map construction before adapter integration.
         if terrain is None and hasattr(self, 'mesh_map') and self.mesh_map is not None:
             y, x = position
             if 0 <= y < self.mesh_map.shape[0] and 0 <= x < self.mesh_map.shape[1]:
@@ -3303,7 +3303,7 @@ class MASEnvironment(Environment):
                     terrain = mesh_obj
 
         if terrain and getattr(terrain, 'can_store_items', False):
-            # 容量检查（地形已存在时严格执行）
+            # Enforce capacity checks when terrain already exists.
             try:
                 if hasattr(terrain, 'get_items_total_quantity'):
                     cur_total = int(terrain.get_items_total_quantity())
@@ -3314,50 +3314,50 @@ class MASEnvironment(Environment):
             cap = int(getattr(terrain, 'capacity', 0))
             free_cap = max(0, cap - cur_total)
             if quantity > free_cap:
-                print(f"DEBUG: [ITEM] 添加失败 - 超过剩余容量: 请求={quantity}, 剩余={free_cap}, 总容量={cap}, 当前占用={cur_total}")
+                print(f"DEBUG: [ITEM] Addition failed - exceeds remaining capacity: requested={quantity}, remaining={free_cap}, capacity={cap}, occupied={cur_total}")
                 return False
 
-            # 先更新地形系统
+            # Update the terrain system first.
             terrain_success = False
             if hasattr(terrain, 'add_item'):
                 terrain_success = terrain.add_item(item_type, quantity)
-                print(f"DEBUG: [ITEM] terrain系统 - 添加物品结果: {terrain_success}")
+                print(f"DEBUG: [ITEM] Terrain item addition result: {terrain_success}")
             if not terrain_success:
-                print(f"DEBUG: [ITEM] 添加失败 - terrain系统添加未成功")
+                print(f"DEBUG: [ITEM] Addition failed - terrain system rejected the items")
                 return False
 
-            print(f"DEBUG: [ITEM] 物品添加完成 - terrain: ✅")
+            print(f"DEBUG: [ITEM] Item addition complete - terrain: ✅")
             return True
         else:
-            # 无地形时，自动创建resource地形后再添加，完全走新地形系统（'r'占位mesh_map）
+            # If terrain is absent, create resource terrain with an r placeholder in mesh_map, then add items through the new system.
             try:
                 if hasattr(self, 'terrain_adapter') and self.terrain_adapter:
                     base = self.terrain_adapter.create_terrain('resource', position)
-                    # 如果默认容量不足，提升容量
+                    # Increase capacity if the default is insufficient.
                     if hasattr(base, 'capacity') and int(base.capacity) < int(quantity):
                         base.capacity = int(quantity)
                     ok = base.add_item(item_type, quantity)
-                    print(f"DEBUG: [ITEM] 自动创建empty并添加结果: {ok}")
+                    print(f"DEBUG: [ITEM] Automatic empty-terrain creation and addition result: {ok}")
                     return bool(ok)
             except Exception as e:
-                print(f"WARNING: [ITEM] 自动创建地形失败: {e}")
+                print(f"WARNING: [ITEM] Automatic terrain creation failed: {e}")
             return False
 
     def remove_item_at_position(self, position, item_type, quantity=1):
-        """从指定位置移除物品"""
-        print(f"DEBUG: [ITEM] 从位置 {position} 移除物品: {item_type} x{quantity}")
+        """Remove items from the specified position."""
+        print(f"DEBUG: [ITEM] Removing items from {position}: {item_type} x{quantity}")
 
-        # 1) 优先以增强地形为准：若存在地形且支持存储，必须在地形上移除成功
+        # 1) Prefer enhanced terrain; removal must succeed there when storage terrain exists.
         terrain = self.terrain_adapter.get_terrain_at(position) if hasattr(self, 'terrain_adapter') and self.terrain_adapter else None
         if terrain and hasattr(terrain, 'remove_item'):
             terrain_success = terrain.remove_item(item_type, quantity)
-            print(f"DEBUG: [ITEM] terrain系统 - 移除物品结果: {terrain_success}")
+            print(f"DEBUG: [ITEM] Terrain item removal result: {terrain_success}")
             return bool(terrain_success)
-        print(f"DEBUG: [ITEM] 无法移除：当前位置无可存储地形或不支持移除")
+        print(f"DEBUG: [ITEM] Cannot remove items: no storage terrain here or removal is unsupported")
         return False
 
     def get_items_at_position(self, position):
-        """获取指定位置的所有物品（仅新地形系统）。"""
+        """Return all items at a position, using only the new terrain system."""
         try:
             y, x = position
             mesh_obj = self.mesh_map[y, x] if hasattr(self, 'mesh_map') else None
@@ -3368,12 +3368,12 @@ class MASEnvironment(Environment):
         return []
 
     def has_items_at_position(self, position):
-        """检查指定位置是否有物品（仅新地形系统）。"""
+        """Check for items at a position, using only the new terrain system."""
         try:
             y, x = position
             mesh_obj = self.mesh_map[y, x] if hasattr(self, 'mesh_map') else None
             has_items = bool(mesh_obj and hasattr(mesh_obj, 'items') and mesh_obj.items)
-            print(f"DEBUG: [ITEM] 位置 {position} 是否有物品: {has_items}")
+            print(f"DEBUG: [ITEM] Items present at {position}: {has_items}")
             return has_items
         except Exception:
             return False
@@ -3385,192 +3385,192 @@ class MASEnvironment(Environment):
         di, dj = dirc_map[direction]
         agent_mesh = self.agent_meshes[name]
 
-        # 计算目标位置 - 统一坐标约定：x对应pos[1](列), y对应pos[0](行)
-        # di是行变化, dj是列变化, mesh.pos = (行, 列)
-        target_x = agent_mesh.pos[1] + dj  # x对应pos[1] = 列坐标
-        target_y = agent_mesh.pos[0] + di  # y对应pos[0] = 行坐标
+        # Target coordinates: x is pos[1] (column), y is pos[0] (row).
+        # di changes rows, dj changes columns; mesh.pos = (row, column).
+        target_x = agent_mesh.pos[1] + dj  # x is pos[1], the column.
+        target_y = agent_mesh.pos[0] + di  # y is pos[0], the row.
 
-        # 检查目标位置是否在网格内
+        # Check whether the target is within the grid.
         if not (0 <= target_y < self.height and 0 <= target_x < self.width):
-             return False # 移动到地图外，失败
+             return False # Cannot move outside the map.
 
-        # 使用地形适配器检查目标位置是否可通行
+        # Check target passability with the terrain adapter.
         if not self.terrain_adapter.is_traversable((target_y, target_x)):
-            print(f"DEBUG: 移动失败 - 位置 x={target_x}, y={target_y} 不可通行")
-            return False # 目标位置不可通行，移动失败
+            print(f"DEBUG: Movement failed - position x={target_x}, y={target_y} is impassable")
+            return False # Target is impassable.
 
-        # 检查目标位置是否有其他agent（包括STAY的情况）
+        # Check for other agents at the target, including STAY cases.
         target_mesh = self.mesh_map[target_y, target_x]
         if target_mesh is not None and isinstance(target_mesh, Mesh) and target_mesh.name.startswith('Agent_'):
-            print(f"DEBUG: 移动失败 - 位置 x={target_x}, y={target_y} 有其他智能体")
-            return False # 目标位置有其他agent，移动失败
+            print(f"DEBUG: Movement failed - another agent occupies x={target_x}, y={target_y}")
+            return False # Another agent occupies the target.
 
-        # 检查目标位置是否有 CapacityMesh（增强地形）
+        # Check for CapacityMesh (enhanced terrain) at the target.
         target_mesh = self.mesh_map[target_y, target_x]
         if isinstance(target_mesh, CapacityMesh):
-            # 检查地形是否可通行（wall/river/mountain等障碍物不可通行）
+            # Check passability; walls, rivers, and mountains are obstacles.
             if not self.terrain_adapter.is_traversable((target_y, target_x)):
-                print(f"DEBUG: 移动失败 - 位置 x={target_x}, y={target_y} 是障碍物，不可通行")
+                print(f"DEBUG: Movement failed - obstacle at x={target_x}, y={target_y} is impassable")
                 return False
 
-            # 特殊处理：允许移动到可通行的CapacityMesh上
-            # 1. 从当前位置移除
+            # Allow movement onto passable CapacityMesh terrain.
+            # 1. Remove from the current position.
             agent_mesh.remove(self.grid, self.mesh_map)
-            # 2. 更新位置
+            # 2. Update position.
             agent_mesh.pos = (target_y, target_x)
-            # 3. 记录脚下的CapacityMesh用于后续交互
+            # 3. Record the underlying CapacityMesh for subsequent interactions.
             agent_mesh.standing_on = target_mesh
-            # 4. 只更新grid，不覆盖mesh_map中的CapacityMesh引用
-            agent_mesh.place(self.grid, None)  # 只更新grid，不更新mesh_map
-            # 5. 更新网格显示 (Agent的符号已经在shape里)
-            print(f"DEBUG: 移动成功 - 智能体 {name} 移动到增强地形上")
-            return True # 移动成功
+            # 4. Update only grid, preserving the CapacityMesh reference in mesh_map.
+            agent_mesh.place(self.grid, None)  # Update grid only, not mesh_map.
+            # 5. Update grid display; shape already contains the agent symbol.
+            print(f"DEBUG: Movement succeeded - agent {name} moved onto enhanced terrain")
+            return True # Movement succeeded.
 
-        # 否则，走原来的物理引擎流程
-        res = agent_mesh.move(self.grid, self.mesh_map, di, dj) # 这个方法可能不适用，因为物理是全局的
-        # 将推力记录给物理引擎处理
+        # Otherwise, use the original physics engine path.
+        res = agent_mesh.move(self.grid, self.mesh_map, di, dj) # May not apply because physics is global.
+        # Record push force for the physics engine.
         (self.push_i if dj == 0 else self.push_j)[agent_mesh] = (di if dj == 0 else dj) * 2
 
         success = len(res) == 0
-        print(f"DEBUG: 物理引擎移动结果: {success}")
-        return success # 根据移动结果返回成功或失败
+        print(f"DEBUG: Physics engine movement result: {success}")
+        return success # Return the movement outcome.
 
     def pick_up(self, agent_name):
-        """Agent执行拾取动作 - 直接检查位置物品"""
-        print(f"DEBUG: [PICK_UP] Agent {agent_name} 尝试执行 PICK_UP")
+        """Pick up an item by checking the agent's position directly."""
+        print(f"DEBUG: [PICK_UP] Agent {agent_name} attempting PICK_UP")
 
         if agent_name not in self.agent_meshes:
-            print(f"DEBUG: [PICK_UP] 失败 - Agent {agent_name} 不存在")
+            print(f"DEBUG: [PICK_UP] Failed - agent {agent_name} does not exist")
             return False
 
         agent_mesh = self.agent_meshes[agent_name]
         pos = agent_mesh.pos
-        print(f"DEBUG: [PICK_UP] Agent {agent_name} 当前位置: x={pos[1]}, y={pos[0]}")
+        print(f"DEBUG: [PICK_UP] Agent {agent_name} current position: x={pos[1]}, y={pos[0]}")
 
-        # 额外规则：Table 只允许放置，不允许拾取
+        # Tables allow deposits only, not pickups.
         try:
             if hasattr(self, 'terrain_adapter') and self.terrain_adapter:
                 terrain = self.terrain_adapter.get_terrain_at((pos[0], pos[1]))
                 if terrain and getattr(terrain, 'terrain_type', None) == 'table':
-                    print(f"DEBUG: [PICK_UP] 失败 - Table为只放置地形，禁止拾取")
+                    print(f"DEBUG: [PICK_UP] Failed - tables allow deposits only; pickup is forbidden")
                     return False
         except Exception as e:
-            print(f"WARNING: [PICK_UP] 检查Table拾取限制异常: {e}")
+            print(f"WARNING: [PICK_UP] Table pickup restriction check failed: {e}")
 
-        # 直接检查位置是否有物品
+        # Check directly for items at the position.
         if not self.has_items_at_position(pos):
-            print(f"DEBUG: [PICK_UP] 失败 - 位置 {pos} 没有物品")
+            print(f"DEBUG: [PICK_UP] Failed - no items at {pos}")
             return False
 
-        # 检查Agent是否已携带物品
+        # Check whether the agent already carries an item.
         current_item = self.tasks[self.task].resource_state.get(agent_name)
         if current_item is not None:
-            print(f"DEBUG: [PICK_UP] 失败 - Agent {agent_name} 已携带物品: {current_item}")
+            print(f"DEBUG: [PICK_UP] Failed - agent {agent_name} already carries: {current_item}")
             return False
 
-        print(f"DEBUG: [PICK_UP] Agent {agent_name} 当前未携带物品，可以拾取")
+        print(f"DEBUG: [PICK_UP] Agent {agent_name} carries nothing and can pick up an item")
 
-        # 获取位置上的物品
+        # Get items at the position.
         items = self.get_items_at_position(pos)
         if not items:
-            print(f"DEBUG: [PICK_UP] 失败 - 位置 {pos} 物品列表为空")
+            print(f"DEBUG: [PICK_UP] Failed - item list at {pos} is empty")
             return False
 
-        # 执行拾取 - 拾取第一个物品
+        # Pick up the first item.
         item_to_pick = items[0]
-        print(f"DEBUG: [PICK_UP] 尝试拾取物品: {item_to_pick}")
+        print(f"DEBUG: [PICK_UP] Attempting to pick up: {item_to_pick}")
         success = self.remove_item_at_position(pos, item_to_pick.item_type, 1)
 
         if success:
             self.tasks[self.task].resource_state[agent_name] = item_to_pick.item_type
-            print(f"DEBUG: [PICK_UP] ✅ 成功 - Agent {agent_name} 拾取了 {item_to_pick.item_type}")
-            print(f"DEBUG: [PICK_UP] Agent {agent_name} 状态更新 - 现在携带: {self.tasks[self.task].resource_state.get(agent_name)}")
+            print(f"DEBUG: [PICK_UP] ✅ Success - agent {agent_name} picked up {item_to_pick.item_type}")
+            print(f"DEBUG: [PICK_UP] Agent {agent_name} state updated - now carrying: {self.tasks[self.task].resource_state.get(agent_name)}")
 
-            # 🎯 新增: 更新agent对象的携带状态
+            # Update the agent object's carrying state.
             agent = self.agents[agent_name]
             agent.is_carrying = True
             agent.carrying_item = item_to_pick.item_type
             agent.item_quantity = 1
-            print(f"DEBUG: [PICK_UP] Agent对象状态更新 - is_carrying: {agent.is_carrying}, carrying_item: {agent.carrying_item}, item_quantity: {agent.item_quantity}")
+            print(f"DEBUG: [PICK_UP] Agent object updated - is_carrying: {agent.is_carrying}, carrying_item: {agent.carrying_item}, item_quantity: {agent.item_quantity}")
 
-            # 更新Agent外观
+            # Update the agent's appearance.
             agent_mesh.shape[:, :] = 'A'
             agent_mesh.place(self.grid, None)
-            print(f"DEBUG: [PICK_UP] Agent {agent_name} 外观已更新为携带状态 (A)")
+            print(f"DEBUG: [PICK_UP] Agent {agent_name} appearance updated to carrying (A)")
         else:
-            print(f"DEBUG: [PICK_UP] ❌ 失败 - 移除物品失败")
+            print(f"DEBUG: [PICK_UP] ❌ Failed - item removal failed")
 
         return success
 
     def put_down(self, agent_name):
-        """Agent执行放下动作 - 直接在位置放置物品"""
-        print(f"DEBUG: [PUT_DOWN] Agent {agent_name} 尝试执行 PUT_DOWN")
+        """Put down an item directly at the agent's position."""
+        print(f"DEBUG: [PUT_DOWN] Agent {agent_name} attempting PUT_DOWN")
 
         if agent_name not in self.agent_meshes:
-            print(f"DEBUG: [PUT_DOWN] 失败 - Agent {agent_name} 不存在")
+            print(f"DEBUG: [PUT_DOWN] Failed - agent {agent_name} does not exist")
             return False
 
         agent_mesh = self.agent_meshes[agent_name]
         pos = agent_mesh.pos
-        print(f"DEBUG: [PUT_DOWN] Agent {agent_name} 当前位置: x={pos[1]}, y={pos[0]}")
+        print(f"DEBUG: [PUT_DOWN] Agent {agent_name} current position: x={pos[1]}, y={pos[0]}")
 
-        # 检查Agent是否携带物品
+        # Check whether the agent carries an item.
         carried_item = self.tasks[self.task].resource_state.get(agent_name)
         if carried_item is None:
-            print(f"DEBUG: [PUT_DOWN] 失败 - Agent {agent_name} 未携带物品")
-            print(f"DEBUG: [PUT_DOWN] Agent {agent_name} 当前状态: {self.tasks[self.task].resource_state}")
+            print(f"DEBUG: [PUT_DOWN] Failed - agent {agent_name} carries nothing")
+            print(f"DEBUG: [PUT_DOWN] Agent {agent_name} current state: {self.tasks[self.task].resource_state}")
             return False
 
-        print(f"DEBUG: [PUT_DOWN] Agent {agent_name} 当前携带物品: {carried_item}")
+        print(f"DEBUG: [PUT_DOWN] Agent {agent_name} currently carrying: {carried_item}")
 
-        # 检查位置是否可以放置物品（可选的地形检查）
+        # Optionally check whether terrain allows placement here.
         terrain = self.terrain_adapter.get_terrain_at((pos[0], pos[1]))
         can_place_here = True
 
         if terrain:
-            # 如果地形明确不允许存储物品，则禁止放下
+            # Reject put-down if terrain explicitly prohibits storage.
             if hasattr(terrain, 'can_store_items') and not terrain.can_store_items:
-                print(f"DEBUG: [PUT_DOWN] 失败 - 地形 {terrain.terrain_type} 不允许存储物品")
+                print(f"DEBUG: [PUT_DOWN] Failed - terrain {terrain.terrain_type} prohibits item storage")
                 can_place_here = False
 
         if not can_place_here:
             return False
 
-        # 直接在位置放下物品
-        print(f"DEBUG: [PUT_DOWN] 在位置 {pos} 放下物品 {carried_item}")
+        # Put down the item directly at the position.
+        print(f"DEBUG: [PUT_DOWN] At {pos}, putting down {carried_item}")
         success = self.add_item_at_position(pos, carried_item, 1)
 
         if success:
             self.tasks[self.task].resource_state[agent_name] = None
-            print(f"DEBUG: [PUT_DOWN] ✅ 成功 - Agent {agent_name} 放下了 {carried_item}")
-            print(f"DEBUG: [PUT_DOWN] Agent {agent_name} 状态更新 - 现在携带: {self.tasks[self.task].resource_state.get(agent_name)}")
+            print(f"DEBUG: [PUT_DOWN] ✅ Success - agent {agent_name} put down {carried_item}")
+            print(f"DEBUG: [PUT_DOWN] Agent {agent_name} state updated - now carrying: {self.tasks[self.task].resource_state.get(agent_name)}")
 
-            # 🎯 新增: 更新agent对象的携带状态
+            # Update the agent object's carrying state.
             agent = self.agents[agent_name]
             agent.is_carrying = False
             agent.carrying_item = None
             agent.item_quantity = 0
-            print(f"DEBUG: [PUT_DOWN] Agent对象状态更新 - is_carrying: {agent.is_carrying}, carrying_item: {agent.carrying_item}, item_quantity: {agent.item_quantity}")
+            print(f"DEBUG: [PUT_DOWN] Agent object updated - is_carrying: {agent.is_carrying}, carrying_item: {agent.carrying_item}, item_quantity: {agent.item_quantity}")
 
-            # 更新Agent外观
+            # Update the agent's appearance.
             agent_mesh.shape[:, :] = 'a'
             agent_mesh.place(self.grid, None)
-            print(f"DEBUG: [PUT_DOWN] Agent {agent_name} 外观已更新为未携带状态 (a)")
+            print(f"DEBUG: [PUT_DOWN] Agent {agent_name} appearance updated to not carrying (a)")
 
-            # 🎯 新增: 检查地形当前状态和显示信息
+            # Check the current terrain state and display.
             terrain = self.terrain_adapter.get_terrain_at((pos[0], pos[1]))
             if terrain:
-                print(f"DEBUG: [PUT_DOWN] 位置({pos[0]}, {pos[1]})地形详细信息: {terrain.get_terrain_info()}")
-                print(f"DEBUG: [PUT_DOWN] 地形显示名称: '{terrain.get_display_name()}'")
+                print(f"DEBUG: [PUT_DOWN] Terrain details at ({pos[0]}, {pos[1]}): {terrain.get_terrain_info()}")
+                print(f"DEBUG: [PUT_DOWN] Terrain display name: '{terrain.get_display_name()}'")
 
-            # 🎯 新增: 检查mesh_map中的mesh信息
+            # Inspect mesh information in mesh_map.
             y, x = pos[0], pos[1]
             mesh_in_map = self.mesh_map[y, x] if 0 <= y < self.mesh_map.shape[0] and 0 <= x < self.mesh_map.shape[1] else None
             if mesh_in_map:
-                print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}]的mesh类型: {type(mesh_in_map).__name__}")
-                print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}]的mesh: {mesh_in_map}")
-                print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}]是否是EnhancedCapacityMesh: {isinstance(mesh_in_map, EnhancedCapacityMesh)}")
-                print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}]是否是CapacityMesh: {isinstance(mesh_in_map, CapacityMesh)}")
+                print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}] mesh type: {type(mesh_in_map).__name__}")
+                print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}] mesh: {mesh_in_map}")
+                print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}] is EnhancedCapacityMesh: {isinstance(mesh_in_map, EnhancedCapacityMesh)}")
+                print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}] is CapacityMesh: {isinstance(mesh_in_map, CapacityMesh)}")
                 if hasattr(mesh_in_map, 'items'):
                     print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}].items: {mesh_in_map.items}")
                 if hasattr(mesh_in_map, 'shape'):
@@ -3579,34 +3579,34 @@ class MASEnvironment(Environment):
                     display_name = mesh_in_map.get_display_name()
                     print(f"DEBUG: [PUT_DOWN] mesh_map[{y},{x}].get_display_name(): '{display_name}'")
             else:
-                print(f"DEBUG: [PUT_DOWN] ❌ mesh_map[{y},{x}] 为 None")
+                print(f"DEBUG: [PUT_DOWN] ❌ mesh_map[{y},{x}] is None")
 
-            # 🎯 新增: 设置调试标志位，只调试PUT_DOWN的位置
+            # Mark only the PUT_DOWN position for rendering diagnostics.
             if not hasattr(self, '_debug_put_down_positions'):
                 self._debug_put_down_positions = set()
             self._debug_put_down_positions.add((y, x))
-            print(f"DEBUG: [PUT_DOWN] 🎯 已标记位置({y},{x})进行渲染调试")
+            print(f"DEBUG: [PUT_DOWN] 🎯 Marked ({y},{x}) for rendering diagnostics")
 
-            # 🎯 新增: 显示网格局部预览
+            # Show a local grid preview.
             y, x = pos[0], pos[1]
             min_i = max(0, y-2); max_i = min(self.height, y+3)
             min_j = max(0, x-2); max_j = min(self.width, x+3)
             preview = self.grid[min_i:max_i, min_j:max_j]
-            print(f"DEBUG: [PUT_DOWN] 网格局部预览(中心位置({y},{x})):")
+            print(f"DEBUG: [PUT_DOWN] Local grid preview centered at ({y},{x}):")
             for i in range(preview.shape[0]):
                 row_str = "  ".join(str(preview[i, j]) for j in range(preview.shape[1]))
                 print(f"DEBUG: [PUT_DOWN]   {row_str}")
 
-            # 🎯 注释掉旧的记分逻辑，改用基于目标物品数量的记分系统
-            # 分数现在在每个round结束时统一计算，防止重复计分
+            # Disable legacy scoring in favor of target-item quantity scoring.
+            # Calculate scores once at round end to prevent double counting.
         else:
-            print(f"DEBUG: [PUT_DOWN] ❌ 失败 - 添加物品失败")
+            print(f"DEBUG: [PUT_DOWN] ❌ Failed - item addition failed")
 
         return success
 
     def _can_pick_up(self, agent_name):
-        """🎯 优化2: 检查是否可以执行拾取，返回(成功标志, 错误原因) - 直接检查位置物品"""
-        print(f"DEBUG: [CHECK] 开始检查 {agent_name} 的拾取前置条件")
+        """Check pickup eligibility directly from items at the position; return (success, reason)."""
+        print(f"DEBUG: [CHECK] Checking pickup preconditions for {agent_name}")
 
         if agent_name not in self.agent_meshes:
             return False, f"Agent {agent_name} not found in environment"
@@ -3614,32 +3614,32 @@ class MASEnvironment(Environment):
         agent_mesh = self.agent_meshes[agent_name]
         pos = agent_mesh.pos
 
-        # 检查是否已携带物品
+        # Check whether an item is already carried.
         if self.tasks[self.task].resource_state.get(agent_name) is not None:
             carried_item = self.tasks[self.task].resource_state[agent_name]
             return False, f"Agent already carrying item: {carried_item}"
 
-        # 直接检查位置是否有物品
+        # Check directly for items at the position.
         if not self.has_items_at_position(pos):
             return False, f"No items available at position {pos}"
 
-        # 检查物品数量
+        # Check item quantity.
         items = self.get_items_at_position(pos)
         total_items = sum(item.quantity for item in items)
         if total_items <= 0:
             return False, f"All items depleted at position {pos}"
 
-        print(f"DEBUG: [CHECK] {agent_name} 拾取前置条件检查通过")
+        print(f"DEBUG: [CHECK] {agent_name} pickup preconditions passed")
         return True, "All pre-conditions satisfied"
 
     def _can_put_down(self, agent_name):
-        """🎯 优化2: 检查是否可以执行放下，返回(成功标志, 错误原因) - 简化地形检查"""
-        print(f"DEBUG: [CHECK] 开始检查 {agent_name} 的放下前置条件")
+        """Check put-down eligibility with simplified terrain checks; return (success, reason)."""
+        print(f"DEBUG: [CHECK] Checking put-down preconditions for {agent_name}")
 
         if agent_name not in self.agent_meshes:
             return False, f"Agent {agent_name} not found in environment"
 
-        # 检查是否携带物品
+        # Check whether an item is carried.
         carried_item = self.tasks[self.task].resource_state.get(agent_name)
         if carried_item is None:
             return False, f"Agent not carrying any item"
@@ -3647,51 +3647,51 @@ class MASEnvironment(Environment):
         agent_mesh = self.agent_meshes[agent_name]
         pos = agent_mesh.pos
 
-        # 可选的地形检查 - 只检查是否明确禁止存储
+        # Optional terrain check: reject only explicit storage prohibitions.
         terrain = self.terrain_adapter.get_terrain_at((pos[0], pos[1]))
         if terrain and hasattr(terrain, 'can_store_items') and not terrain.can_store_items:
             return False, f"Terrain type '{terrain.terrain_type}' does not allow item storage"
 
-        print(f"DEBUG: [CHECK] {agent_name} 放下前置条件检查通过")
+        print(f"DEBUG: [CHECK] {agent_name} put-down preconditions passed")
         return True, "All pre-conditions satisfied"
 
     def update_B(self):
-        print(f"DEBUG: [UPDATE_B] 开始物理引擎更新，round={self.round}")
+        print(f"DEBUG: [UPDATE_B] Starting physics update, round={self.round}")
         for di, dj in dirc_map.values():
-            print(f"DEBUG: [UPDATE_B] 处理方向({di}, {dj})")
-            print(f"DEBUG: [UPDATE_B] 调用detect_all之前")
+            print(f"DEBUG: [UPDATE_B] Processing direction ({di}, {dj})")
+            print(f"DEBUG: [UPDATE_B] Before detect_all")
             Mesh.detect_all(self.mesh_map, di, dj)
-            print(f"DEBUG: [UPDATE_B] detect_all完成")
+            print(f"DEBUG: [UPDATE_B] detect_all complete")
 
             push_forces = self.push_i if dj == 0 else self.push_j
-            print(f"DEBUG: [UPDATE_B] 推力数量: {len(push_forces)}")
+            print(f"DEBUG: [UPDATE_B] Push force count: {len(push_forces)}")
             for mesh, force in push_forces.items():
                 if mesh.node is None:
-                    print(f"DEBUG: [UPDATE_B] ❌ mesh.node为None，跳过推力设置: mesh={mesh}")
+                    print(f"DEBUG: [UPDATE_B] ❌ mesh.node is None; skipping force assignment: mesh={mesh}")
                     continue
                 mesh.node.force = force * (di if dj == 0 else dj)
-                print(f"DEBUG: [UPDATE_B] 设置推力: mesh={mesh}, force={mesh.node.force}")
+                print(f"DEBUG: [UPDATE_B] Setting push force: mesh={mesh}, force={mesh.node.force}")
 
-            print(f"DEBUG: [UPDATE_B] 调用build_dag之前")
+            print(f"DEBUG: [UPDATE_B] Before build_dag")
             heads = Mesh.build_dag(self.mesh_map)
-            print(f"DEBUG: [UPDATE_B] build_dag完成，返回头节点数量: {len(heads)}")
+            print(f"DEBUG: [UPDATE_B] build_dag complete; head node count: {len(heads)}")
 
             nodes = Node.pass_forward(heads)
-            print(f"DEBUG: [UPDATE_B] pass_forward完成，可推动节点数量: {len(nodes)}")
+            print(f"DEBUG: [UPDATE_B] pass_forward complete; movable node count: {len(nodes)}")
 
             Mesh.move_all(self.grid, self.mesh_map, nodes, di, dj)
-            print(f"DEBUG: [UPDATE_B] move_all完成")
+            print(f"DEBUG: [UPDATE_B] move_all complete")
             # print(f'Pass forward ({di}, {dj}): {nodes}')
         self.push_i = {}
         self.push_j = {}
-        print(f"DEBUG: [UPDATE_B] 物理引擎更新完成")
+        print(f"DEBUG: [UPDATE_B] Physics update complete")
 
 
     def update(self):
         self.update_B()
 
-        # 🎯 优化1: 字典化意图收集
-        print(f"DEBUG: [UPDATE] 开始收集agent意图 (Round {self.round})")
+        # Optimization 1: collect intents in dictionaries.
+        print(f"DEBUG: [UPDATE] Collecting agent intents (Round {self.round})")
         agent_intentions = {}  # name -> intention_dict
 
         for name, action in self.actions.items():
@@ -3702,52 +3702,52 @@ class MASEnvironment(Environment):
             move_action = action.get('move', 'STAY')
             current_pos = agent_mesh.pos
 
-            # 🎯 优化1: 字典化意图结构
+            # Optimization 1: dictionary-based intent structure.
             intention = {
                 'move': move_action,
                 'interaction': None,
                 'current_pos': current_pos,
                 'target_pos': current_pos,
-                'original_action': move_action  # 保留原始动作用于日志
+                'original_action': move_action  # Preserve the original action for logging.
             }
 
-            # 处理移动动作
+            # Process movement actions.
             if move_action in dirc_map and move_action != 'STAY':
                 di, dj = dirc_map[move_action]
                 ty, tx = current_pos[0] + di, current_pos[1] + dj
                 if 0 <= ty < self.height and 0 <= tx < self.width:
                     intention['target_pos'] = (ty, tx)
-                print(f"DEBUG: [INTENTION] {name} 移动意图: {move_action} -> {intention['target_pos']}")
+                print(f"DEBUG: [INTENTION] {name} movement intent: {move_action} -> {intention['target_pos']}")
 
-            # 🎯 优化1: 处理交互动作
+            # Optimization 1: process interaction actions.
             elif move_action == 'PICK_UP':
                 intention['move'] = 'STAY'
                 intention['interaction'] = 'PICK_UP'
-                print(f"DEBUG: [INTENTION] {name} 意图执行 PICK_UP (转换为STAY+交互)")
+                print(f"DEBUG: [INTENTION] {name} intends PICK_UP (converted to STAY + interaction)")
 
             elif move_action == 'PUT_DOWN':
                 intention['move'] = 'STAY'
                 intention['interaction'] = 'PUT_DOWN'
-                print(f"DEBUG: [INTENTION] {name} 意图执行 PUT_DOWN (转换为STAY+交互)")
+                print(f"DEBUG: [INTENTION] {name} intends PUT_DOWN (converted to STAY + interaction)")
 
             elif move_action == 'STAY':
-                print(f"DEBUG: [INTENTION] {name} 意图执行 STAY")
+                print(f"DEBUG: [INTENTION] {name} intends STAY")
 
             agent_intentions[name] = intention
-            print(f"DEBUG: [INTENTION] {name} 最终意图: {intention}")
+            print(f"DEBUG: [INTENTION] {name} final intent: {intention}")
 
-        # 2. 计算初步的最终位置（只考虑抢占同一目标点和撞墙）
+        # 2. Compute preliminary final positions, considering shared targets and wall collisions only.
         preliminary_positions = {}
 
-        # 2a. 解决去往同一地点的冲突
-        print(f"DEBUG: [UPDATE] 开始解决位置冲突")
+        # 2a. Resolve conflicts over the same destination.
+        print(f"DEBUG: [UPDATE] Resolving position conflicts")
         claims = {}
         for name, intention in agent_intentions.items():
             target_pos = intention['target_pos']
             if target_pos not in claims:
                 claims[target_pos] = []
             claims[target_pos].append(name)
-            print(f"DEBUG: [CLAIMS] {name} 声明位置 {target_pos}")
+            print(f"DEBUG: [CLAIMS] {name} claims position {target_pos}")
 
         successful_claims = set()
         for target_pos, contenders in claims.items():
@@ -3762,10 +3762,10 @@ class MASEnvironment(Environment):
             successful_claims.add(winner)
             for name in contenders:
                 if name != winner:
-                    print(f"DEBUG: [CONFLICT] 移动冲突: {name} 意图移动到 {target_pos}, 但格子被 {winner} 赢得")
+                    print(f"DEBUG: [CONFLICT] Movement conflict: {name} targets {target_pos}, but {winner} won the cell")
 
-        # 2b. 计算初步位置（只考虑撞墙）
-        print(f"DEBUG: [UPDATE] 计算初步位置")
+        # 2b. Compute preliminary positions, considering wall collisions only.
+        print(f"DEBUG: [UPDATE] Computing preliminary positions")
         for name, intention in agent_intentions.items():
             current_pos = intention['current_pos']
             target_pos = intention['target_pos']
@@ -3781,7 +3781,7 @@ class MASEnvironment(Environment):
             else:
                 preliminary_positions[name] = current_pos
 
-        # 3. 迭代解决连锁碰撞，直到位置稳定
+        # 3. Resolve chain collisions iteratively until positions stabilize.
         final_positions = preliminary_positions.copy()
         while True:
             collided = False
@@ -3796,7 +3796,7 @@ class MASEnvironment(Environment):
 
             for pos, occupants in end_pos_map.items():
                 if len(occupants) > 1:
-                    # 发现碰撞，所有碰撞者都退回原位
+                    # On collision, return every colliding agent to its original position.
                     collided = True
                     for agent_name in occupants:
                         final_positions[agent_name] = agent_intentions[agent_name]['current_pos'] # Revert to current_pos
@@ -3804,19 +3804,19 @@ class MASEnvironment(Environment):
             if not collided:
                 break
 
-        # 3.5 记录移动动作的实际成功状态
+        # 3.5 Record actual movement success.
         move_action_success = {}
         for name, intention in agent_intentions.items():
             if intention['move'] != 'STAY' and intention['move'] in dirc_map:
-                # 移动动作的实际成功判断：最终位置是否等于目标位置
+                # Movement succeeds if the final position equals the target.
                 current_pos = intention['current_pos']
                 target_pos = intention['target_pos']
                 final_pos = final_positions[name]
 
                 move_success = (final_pos == target_pos)
                 move_action_success[name] = move_success
-                print(f"DEBUG: [MOVE_SUCCESS] {name} 移动动作实际成功: {move_success}, 当前位置: {current_pos}, 目标位置: {target_pos}, 最终位置: {final_pos}")
-                # 记录上一轮动作反馈（用于下轮prompt）
+                print(f"DEBUG: [MOVE_SUCCESS] {name} actual movement success={move_success}, current={current_pos}, target={target_pos}, final={final_pos}")
+                # Record action feedback for the next round's prompt.
                 try:
                     self.last_action_feedback = getattr(self, 'last_action_feedback', {})
                     self.last_action_feedback[name] = {
@@ -3826,7 +3826,7 @@ class MASEnvironment(Environment):
                     }
                 except Exception:
                     pass
-                # 记录动作trace
+                # Record the action trace.
                 try:
                     self.delayed_actions[name].setdefault('action_trace', [])
                     trace = {
@@ -3836,7 +3836,7 @@ class MASEnvironment(Environment):
                         'final_pos': final_pos,
                         'success': move_success
                     }
-                    # 失败原因粗略猜测：如果 not traversable 则 wall/mountain，否则冲突
+                    # Approximate failure cause: wall/mountain if impassable, otherwise conflict.
                     if not move_success:
                         target_mesh = self.mesh_map[target_pos]
                         traversable = self.terrain_adapter.is_traversable((target_pos[0], target_pos[1])) if hasattr(self, 'terrain_adapter') and self.terrain_adapter else True
@@ -3848,15 +3848,15 @@ class MASEnvironment(Environment):
                 except Exception:
                     pass
 
-        # 4. 第三阶段：应用状态变更
-        # 4a. 从旧位置移除所有agent
+        # 4. Phase three: apply state changes.
+        # 4a. Remove all agents from old positions.
         for agent_mesh in self.agent_meshes.values():
             if hasattr(agent_mesh, 'standing_on') and agent_mesh.standing_on is not None:
                 agent_mesh.remove(self.grid, None)
             else:
                 agent_mesh.remove(self.grid, self.mesh_map)
 
-        # 4b. 在新位置放置所有agent
+        # 4b. Place all agents at new positions.
         for name, new_pos in final_positions.items():
             agent_mesh = self.agent_meshes[name]
             agent_mesh.pos = new_pos
@@ -3870,13 +3870,13 @@ class MASEnvironment(Environment):
                 if hasattr(agent_mesh, 'standing_on'):
                     agent_mesh.standing_on = None
 
-        # 🎯 新增: 6. 处理物品交互动作 (位置更新完成后)
-        print(f"DEBUG: [INTERACTION] 开始处理物品交互动作")
+        # 6. Process item interactions after position updates.
+        print(f"DEBUG: [INTERACTION] Processing item interactions")
 
         for name, intention in agent_intentions.items():
             interaction_type = intention.get('interaction')
             if interaction_type:
-                print(f"DEBUG: [INTERACTION] 处理 {name} 的 {interaction_type} 动作")
+                print(f"DEBUG: [INTERACTION] Processing {name}: {interaction_type}")
 
                 if interaction_type == 'PICK_UP':
                     valid, reason, context = self._validate_pick_up_preconditions(name)
@@ -3888,7 +3888,7 @@ class MASEnvironment(Environment):
                             req_typ = self.actions.get(name, {}).get('interaction_type')
                         except Exception:
                             pass
-                        # 记录详细过程：前置上下文
+                        # Record detailed pre-action context.
                         try:
                             self.delayed_actions[name].setdefault('action_trace', [])
                             self.delayed_actions[name]['action_trace'].append({'phase': 'preconditions', 'context': context})
@@ -3896,9 +3896,9 @@ class MASEnvironment(Environment):
                             pass
                         enhanced_result = self._execute_enhanced_pick_up(name, requested_qty=req_qty, requested_type=req_typ)
                         success = bool(enhanced_result.get('success'))
-                        print(f"DEBUG: [INTERACTION] {name} PICK_UP(增强) 执行结果: {success}")
+                        print(f"DEBUG: [INTERACTION] {name} enhanced PICK_UP result: {success}")
                         # (Optional) we no longer record plan here for response memory only
-                        # 记录交互请求/结果
+                        # Record interaction requests and outcomes.
                         try:
                             self.delayed_actions[name]['interaction_request'] = {'action': 'PICK_UP', 'qty': req_qty, 'type': req_typ}
                             self.delayed_actions[name]['interaction_result'] = {
@@ -3907,7 +3907,7 @@ class MASEnvironment(Environment):
                                 'type': enhanced_result.get('selected_type'),
                                 'reason': enhanced_result.get('reason')
                             }
-                            # 记录trace: 限制与结果
+                            # Trace constraints and outcomes.
                             self.delayed_actions[name]['action_trace'].append({
                                 'phase': 'execute',
                                 'limits': {
@@ -3917,7 +3917,7 @@ class MASEnvironment(Environment):
                                 },
                                 'result': self.delayed_actions[name]['interaction_result']
                             })
-                            # 记录after快照
+                            # Record the post-action snapshot.
                             agent_pos = tuple(self.agent_meshes[name].pos)
                             after_items = self._get_items_at_position(agent_pos)
                             self.delayed_actions[name]['action_trace'].append({
@@ -3925,7 +3925,7 @@ class MASEnvironment(Environment):
                                 'tile_items_after': after_items,
                                 'inventory_after': self.agents[name].get_inventory_display() if hasattr(self.agents[name], 'get_inventory_display') else None
                             })
-                            # 设置上一轮动作反馈
+                            # Set previous-action feedback.
                             self.last_action_feedback = getattr(self, 'last_action_feedback', {})
                             self.last_action_feedback[name] = {
                                 'action': 'PICK_UP',
@@ -3935,9 +3935,9 @@ class MASEnvironment(Environment):
                         except Exception:
                             pass
 
-                        # 成功后更新agent外观
+                        # Update agent appearance after success.
                         if success:
-                            # 立即刷新当前Agent的记忆/KB，避免拿空后仍保留旧信息
+                            # Refresh this agent's memory/KB immediately to avoid stale information after collecting all items.
                             try:
                                 agent = self.agents.get(name)
                                 if agent is not None and hasattr(agent, '_kb_merge_entry'):
@@ -3945,9 +3945,9 @@ class MASEnvironment(Environment):
                                     x_img = int(agent_pos_rc[1]); y_img = int(agent_pos_rc[0])
                                     # Convert to math coords for KB
                                     pos_xy = (x_img, int(self.height - 1 - y_img))
-                                    # 读取当前位置最新剩余物品（聚合为 items 字典）
+                                    # Read current remaining items at the position and aggregate them into an items dictionary.
                                     after_items_now = self._get_items_at_position(agent_pos_rc) or {}
-                                    # 直接用完整items作为补丁；为空则触发清空
+                                    # Apply the complete items dictionary as a patch; an empty dictionary triggers clearing.
                                     items_patch = {k: int(v) for k, v in after_items_now.items() if int(v) > 0}
                                     patch = {
                                         'terrain_type': 'resource',
@@ -3956,17 +3956,17 @@ class MASEnvironment(Environment):
                                     agent._kb_merge_entry(pos_xy, patch, 'env', int(self.round))
                                     print(f"DEBUG: [KB][ENV] on PICK_UP pos={pos_xy} items={items_patch}")
                             except Exception as e:
-                                print(f"WARNING: [KB][ENV] 即时刷新失败: {e}")
+                                print(f"WARNING: [KB][ENV] Immediate refresh failed: {e}")
 
                             agent_mesh = self.agent_meshes[name]
                             agent_mesh.shape[:, :] = 'A'
                             agent_mesh.place(self.grid, None)
-                            print(f"DEBUG: [INTERACTION] ✅ {name} PICK_UP成功，外观更新为携带状态(A)")
-                            # 显示增强库存状态
+                            print(f"DEBUG: [INTERACTION] ✅ {name} PICK_UP succeeded; appearance updated to carrying (A)")
+                            # Display enhanced inventory state.
                             agent = self.agents[name]
-                            print(f"DEBUG: [INTERACTION] {name} 当前库存: {agent.get_inventory_display()}")
+                            print(f"DEBUG: [INTERACTION] {name} current inventory: {agent.get_inventory_display()}")
                     else:
-                        print(f"DEBUG: [INTERACTION] {name} PICK_UP 前置条件失败: {reason}")
+                        print(f"DEBUG: [INTERACTION] {name} PICK_UP preconditions failed: {reason}")
 
                 elif interaction_type == 'PUT_DOWN':
                     valid, reason, context = self._validate_put_down_preconditions(name)
@@ -3976,7 +3976,7 @@ class MASEnvironment(Environment):
                             req_qty = self.actions.get(name, {}).get('interaction_qty')
                         except Exception:
                             pass
-                        # 记录详细过程：前置上下文
+                        # Record detailed pre-action context.
                         try:
                             self.delayed_actions[name].setdefault('action_trace', [])
                             self.delayed_actions[name]['action_trace'].append({'phase': 'preconditions', 'context': context})
@@ -3984,9 +3984,9 @@ class MASEnvironment(Environment):
                             pass
                         enhanced_result = self._execute_enhanced_put_down(name, requested_qty=req_qty)
                         success = bool(enhanced_result.get('success'))
-                        print(f"DEBUG: [INTERACTION] {name} PUT_DOWN(增强) 执行结果: {success}")
+                        print(f"DEBUG: [INTERACTION] {name} enhanced PUT_DOWN result: {success}")
                         # (Optional) not recording plan; response memory records only raw LLM outputs
-                        # 记录交互请求/结果
+                        # Record interaction requests and outcomes.
                         try:
                             self.delayed_actions[name]['interaction_request'] = {'action': 'PUT_DOWN', 'qty': req_qty}
                             self.delayed_actions[name]['interaction_result'] = {
@@ -3995,7 +3995,7 @@ class MASEnvironment(Environment):
                                 'type': enhanced_result.get('selected_type'),
                                 'reason': enhanced_result.get('reason')
                             }
-                            # 记录trace: 限制与结果
+                            # Trace constraints and outcomes.
                             self.delayed_actions[name]['action_trace'].append({
                                 'phase': 'execute',
                                 'limits': {
@@ -4005,7 +4005,7 @@ class MASEnvironment(Environment):
                                 },
                                 'result': self.delayed_actions[name]['interaction_result']
                             })
-                            # 记录after快照
+                            # Record the post-action snapshot.
                             agent_pos = tuple(self.agent_meshes[name].pos)
                             after_items = self._get_items_at_position(agent_pos)
                             self.delayed_actions[name]['action_trace'].append({
@@ -4013,7 +4013,7 @@ class MASEnvironment(Environment):
                                 'tile_items_after': after_items,
                                 'inventory_after': self.agents[name].get_inventory_display() if hasattr(self.agents[name], 'get_inventory_display') else None
                             })
-                            # 设置上一轮动作反馈
+                            # Set previous-action feedback.
                             self.last_action_feedback = getattr(self, 'last_action_feedback', {})
                             self.last_action_feedback[name] = {
                                 'action': 'PUT_DOWN',
@@ -4024,7 +4024,7 @@ class MASEnvironment(Environment):
                             pass
 
                         if success:
-                            # 立即刷新当前Agent的KB中该位置的table剩余量
+                            # Immediately refresh table remaining capacity at this position in the agent's KB.
                             try:
                                 agent = self.agents.get(name)
                                 if agent is not None and hasattr(agent, '_kb_merge_entry'):
@@ -4045,7 +4045,7 @@ class MASEnvironment(Environment):
                                         cap = int(getattr(terrain, 'capacity', 0) or 0)
                                         rem = max(0, cap - cur_total)
                                         patch = {'terrain_type': 'table', 'remaining_capacity': int(rem)}
-                                        # 附加 per-type 剩余（当支持时）
+                                        # Attach per-type remaining capacity when supported.
                                         try:
                                             if hasattr(terrain, 'get_remaining_by_type') and (getattr(terrain, 'capacity_by_type', None) or getattr(terrain, 'per_type_default', None) is not None):
                                                 rb = terrain.get_remaining_by_type(['wood', 'sand', 'stone'])
@@ -4056,7 +4056,7 @@ class MASEnvironment(Environment):
                                         agent._kb_merge_entry(pos_xy, patch, 'env', int(self.round))
                                         print(f"DEBUG: [KB][ENV] on PUT_DOWN pos={pos_xy} table remaining={rem}")
                                     elif terrain and getattr(terrain, 'can_store_items', False):
-                                        # 非table：更新该位置items到KB
+                                        # For non-table cells, update items at this position in the KB.
                                         try:
                                             after_items = self._get_items_at_position(agent_pos_rc) or {}
                                             items_patch = {k: int(v) for k, v in after_items.items() if int(v) > 0}
@@ -4067,33 +4067,33 @@ class MASEnvironment(Environment):
                                             agent._kb_merge_entry(pos_xy, patch, 'env', int(self.round))
                                             print(f"DEBUG: [KB][ENV] on PUT_DOWN pos={pos_xy} items={items_patch}")
                                         except Exception as e:
-                                            print(f"WARNING: [KB][ENV] PUT_DOWN 非table items刷新失败: {e}")
+                                            print(f"WARNING: [KB][ENV] PUT_DOWN non-table item refresh failed: {e}")
                             except Exception as e:
-                                print(f"WARNING: [KB][ENV] PUT_DOWN即时刷新失败: {e}")
+                                print(f"WARNING: [KB][ENV] PUT_DOWN immediate refresh failed: {e}")
                             agent_mesh = self.agent_meshes[name]
                             agent_mesh.shape[:, :] = 'a'
                             agent_mesh.place(self.grid, None)
-                            print(f"DEBUG: [INTERACTION] ✅ {name} PUT_DOWN成功，外观更新为未携带状态(a)")
+                            print(f"DEBUG: [INTERACTION] ✅ {name} PUT_DOWN succeeded; appearance updated to not carrying (a)")
                             agent = self.agents[name]
-                            print(f"DEBUG: [INTERACTION] {name} 当前库存: {agent.get_inventory_display()}")
+                            print(f"DEBUG: [INTERACTION] {name} current inventory: {agent.get_inventory_display()}")
                     else:
-                        print(f"DEBUG: [INTERACTION] {name} PUT_DOWN 前置条件失败: {reason}")
+                        print(f"DEBUG: [INTERACTION] {name} PUT_DOWN preconditions failed: {reason}")
 
-        print(f"DEBUG: [INTERACTION] 物品交互动作处理完成")
+        print(f"DEBUG: [INTERACTION] Item interactions complete")
 
-        # 🎯 新增: 记录延迟的PICK_UP/PUT_DOWN动作日志
+        # Write deferred PICK_UP/PUT_DOWN action logs.
         if hasattr(self, 'delayed_actions') and self.delayed_actions:
-            print(f"DEBUG: [DELAYED_LOG] 开始记录延迟的动作日志")
+            print(f"DEBUG: [DELAYED_LOG] Writing deferred action logs")
             for name, action_data in self.delayed_actions.items():
                 if name not in self.actions:
-                    print(f"DEBUG: [DELAYED_LOG] 跳过仅消息阶段占位记录: {name}")
+                    print(f"DEBUG: [DELAYED_LOG] Skipping message-only placeholder: {name}")
                     continue
-                # 获取实际的执行结果
+                # Get the actual execution outcome.
                 actual_success = False
                 if name in agent_intentions:
                     intention = agent_intentions[name]
                     if intention.get('interaction') == 'PICK_UP':
-                        # 增强库存系统：基于库存数量变化判断
+                        # Enhanced inventory: determine success from quantity changes.
                         agent_now = self.agents.get(name)
                         if agent_now and hasattr(agent_now, 'enable_inventory') and agent_now.enable_inventory:
                             before = action_data.get('inv_before_total')
@@ -4102,12 +4102,12 @@ class MASEnvironment(Environment):
                             except Exception:
                                 after = None
                             actual_success = (before is not None and after is not None and after > before)
-                            print(f"DEBUG: [DELAYED_LOG] {name} PICK_UP 实际成功判定(增强): before={before}, after={after}, success={actual_success}")
+                            print(f"DEBUG: [DELAYED_LOG] {name} actual PICK_UP success (enhanced): before={before}, after={after}, success={actual_success}")
                         else:
-                            # 旧系统兜底
+                            # Legacy system fallback.
                             actual_success = self.tasks[self.task].resource_state.get(name) is not None
                     elif intention.get('interaction') == 'PUT_DOWN':
-                        # 增强库存系统：基于库存减少判断
+                        # Enhanced inventory: determine success from a quantity decrease.
                         agent_now = self.agents.get(name)
                         if agent_now and hasattr(agent_now, 'enable_inventory') and agent_now.enable_inventory:
                             before = action_data.get('inv_before_total')
@@ -4116,23 +4116,23 @@ class MASEnvironment(Environment):
                             except Exception:
                                 after = None
                             actual_success = (before is not None and after is not None and after < before)
-                            print(f"DEBUG: [DELAYED_LOG] {name} PUT_DOWN 实际成功判定(增强): before={before}, after={after}, success={actual_success}")
+                            print(f"DEBUG: [DELAYED_LOG] {name} actual PUT_DOWN success (enhanced): before={before}, after={after}, success={actual_success}")
                         else:
-                            # 旧系统兜底
+                            # Legacy system fallback.
                             carried_before = action_data.get('carried_before_put_down')
                             if carried_before is not None:
                                 actual_success = self.tasks[self.task].resource_state.get(name) is None
                             else:
                                 actual_success = False
                     elif action_data['action'] in dirc_map and action_data['action'] != 'STAY':
-                        # 检查移动动作是否真的成功
+                        # Check whether movement actually succeeded.
                         if name in move_action_success:
                             actual_success = move_action_success[name]
                         else:
-                            # 如果没有记录移动成功状态，默认失败
+                            # Default to failure if no movement outcome was recorded.
                             actual_success = False
 
-                print(f"DEBUG: [DELAYED_LOG] {name} 延迟记录动作: {action_data['action']}, 实际成功: {actual_success}")
+                print(f"DEBUG: [DELAYED_LOG] {name} deferred action log: {action_data['action']}, actual_success={actual_success}")
                 self.logger.log_agent_action(
                     self, name,
                     action_data['prompt'],
@@ -4140,7 +4140,7 @@ class MASEnvironment(Environment):
                     action_data['action'],
                     action_data['message'],
                     action_data['api_call_time'],
-                    actual_success,  # 使用实际的执行结果
+                    actual_success,  # Use the actual execution outcome.
                     action_data['view'],
                     action_data['usage'],
                     extra={
@@ -4152,19 +4152,19 @@ class MASEnvironment(Environment):
                         'action_trace': action_data.get('action_trace', [])
                     }
                 )
-            # 清空延迟动作
+            # Clear deferred actions.
             self.delayed_actions = {}
 
-        # 🎯 新增: 输出所有Agent的当前状态汇总
-        print(f"DEBUG: [STATE_SUMMARY] === Round {self.round} Agent状态汇总 ===")
+        # Summarize current states of all agents.
+        print(f"DEBUG: [STATE_SUMMARY] === Round {self.round} Agent State Summary ===")
         for name, mesh in self.agent_meshes.items():
             pos = mesh.pos
             carrying_item = self.tasks[self.task].resource_state.get(name)
-            status = f"携带: {carrying_item}" if carrying_item else "空手"
+            status = f"Carrying: {carrying_item}" if carrying_item else "Empty-handed"
             print(f"DEBUG: [STATE_SUMMARY] {name} @ x={pos[0]}, y={pos[1]} - {status}")
         print(f"DEBUG: [STATE_SUMMARY] ================================")
 
-        # 6. 任务逻辑更新和日志记录
+        # 6. Update task logic and logs.
         self.tasks[self.task].update(self, self.actions)
         for name, mesh in self.agent_meshes.items():
             i, j = mesh.pos[0], mesh.pos[1]
@@ -4173,7 +4173,7 @@ class MASEnvironment(Environment):
                 self.agents[name].escaped = True
         self.round += 1
         self.logger.log_game_state(self, self.round, time.time())
-        print(self.render(use_color=True))  # 终端输出使用颜色
+        print(self.render(use_color=True))  # Use colors in terminal output.
         self.actions = {}
 
     def get_view(self, name):
@@ -4194,10 +4194,10 @@ class MASEnvironment(Environment):
                 grid_y = y + (i - half_view)
 
                 if 0 <= grid_x < self.width and 0 <= grid_y < self.height:
-                    # 在地图范围内，正常渲染
+                    # Render normally within map bounds.
                     view[i, j] = temp_grid[grid_y, grid_x]
                 else:
-                    # 地图外：仅在围墙外一圈渲染为'*'，更远处不再渲染（留空字符串）
+                    # Outside the map, render '*' only in the first ring beyond the walls; leave farther cells blank.
                     is_one_ring_outside = (
                         (-1 <= grid_x <= self.width) and (-1 <= grid_y <= self.height)
                         and not (0 <= grid_x < self.width and 0 <= grid_y < self.height)
@@ -4208,62 +4208,62 @@ class MASEnvironment(Environment):
 
     def _render_grid_state(self):
         temp_grid = np.full_like(self.grid, '.', dtype=object)
-        # 用于存储网格位置到mesh类型的映射，解决符号冲突
+        # Map grid positions to mesh types to resolve symbol conflicts.
         self._grid_mesh_types = {}
 
-        # 🎯 用于只调试特定位置的标志位
+        # Flag for debugging a specific position only.
         debug_specific_positions = getattr(self, '_debug_put_down_positions', set())
 
-        # 🎯 重构: 优先基于mesh_map渲染；若该位置无mesh，则回退到terrain_adapter的永久地形
+        # Prefer mesh_map rendering; fall back to permanent terrain in terrain_adapter when no mesh exists.
         for i in range(self.height):
             for j in range(self.width):
                 mesh = self.mesh_map[i, j]
                 pos_key = (i, j)
 
                 if mesh is not None:
-                    # 🎯 只对PUT_DOWN位置进行详细调试
+                    # Detailed diagnostics only for PUT_DOWN positions.
                     if pos_key in debug_specific_positions:
-                        print(f"DEBUG: [RENDER] 🎯PUT_DOWN位置{pos_key} - Mesh类型:{type(mesh).__name__}, 名称:{mesh.name}")
-                        print(f"DEBUG: [RENDER] 🎯PUT_DOWN位置{pos_key} - 是否EnhancedCapacityMesh: {isinstance(mesh, EnhancedCapacityMesh)}")
+                        print(f"DEBUG: [RENDER] 🎯PUT_DOWN position {pos_key} - mesh type: {type(mesh).__name__}, name: {mesh.name}")
+                        print(f"DEBUG: [RENDER] 🎯PUT_DOWN position {pos_key} - is EnhancedCapacityMesh: {isinstance(mesh, EnhancedCapacityMesh)}")
                         if hasattr(mesh, 'items'):
-                            print(f"DEBUG: [RENDER] 🎯PUT_DOWN位置{pos_key} - items: {mesh.items}")
+                            print(f"DEBUG: [RENDER] 🎯PUT_DOWN position {pos_key} - items: {mesh.items}")
                         if hasattr(mesh, 'shape'):
-                            print(f"DEBUG: [RENDER] 🎯PUT_DOWN位置{pos_key} - shape: {mesh.shape}")
+                            print(f"DEBUG: [RENDER] 🎯PUT_DOWN position {pos_key} - shape: {mesh.shape}")
 
-                    # 确定显示名称
-                    display_name = mesh.name  # 默认使用mesh名称
+                    # Determine the display name.
+                    display_name = mesh.name  # Default to the mesh name.
 
-                    # 如果是CapacityMesh类型，使用get_display_name方法
+                    # Use get_display_name for CapacityMesh objects.
                     if isinstance(mesh, CapacityMesh) and hasattr(mesh, 'get_display_name'):
                         display_name = mesh.get_display_name()
 
-                    # 更新网格显示
+                    # Update grid display.
                     temp_grid[i, j] = display_name
 
-                    # 记录真实的mesh类型用于颜色区分 - 优先使用物品类型
+                    # Record actual mesh type for coloring, preferring item type.
                     mesh_type_for_color = mesh.name
                     if hasattr(mesh, 'items') and mesh.items:
-                        # 如果有物品，使用第一个物品的类型作为颜色区分
+                        # When items exist, use the first item's type for coloring.
                         first_item = mesh.items[0]
                         mesh_type_for_color = first_item.item_type
                     self._grid_mesh_types[pos_key] = mesh_type_for_color
                 elif pos_key in debug_specific_positions:
-                    print(f"DEBUG: [RENDER] 🎯PUT_DOWN位置{pos_key} - 无mesh对象，使用默认显示'.'")
+                    print(f"DEBUG: [RENDER] 🎯PUT_DOWN position {pos_key} - no mesh; using default '.'")
 
-                # 回退：若mesh缺失且存在永久地形，使用terrain_adapter的显示
+                # Fall back to terrain_adapter display when the mesh is absent but permanent terrain exists.
                 if mesh is None and hasattr(self, 'terrain_adapter') and self.terrain_adapter:
                     terrain = self.terrain_adapter.get_terrain_at(pos_key)
                     if terrain is not None:
                         display_name = terrain.get_display_name() if hasattr(terrain, 'get_display_name') else terrain.name
                         temp_grid[i, j] = display_name
-                        # 记录类型用于颜色区分
+                        # Record type for coloring.
                         mesh_type_for_color = terrain.name
                         if hasattr(terrain, 'items') and terrain.items:
                             first_item = terrain.items[0]
                             mesh_type_for_color = first_item.item_type
                         self._grid_mesh_types[pos_key] = mesh_type_for_color
 
-        # 添加智能体显示
+        # Add agent display.
         for agent_name, agent_mesh in self.agent_meshes.items():
             x_a, y_a = agent_mesh.pos[1], agent_mesh.pos[0]
             if 0 <= y_a < self.height and 0 <= x_a < self.width:
@@ -4672,7 +4672,7 @@ class MASEnvironment(Environment):
         return "\n".join(lines) + "\n"
 
     def render_for_file(self, name=None):
-        """无颜色版本的渲染方法，专门用于文件输出"""
+        """Render without colors for file output."""
         return self.render(name=name, use_color=False)
 
     def render_no_color(self, name=None):

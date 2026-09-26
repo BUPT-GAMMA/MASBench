@@ -6,14 +6,14 @@ import os
 import json
 import argparse
 
-# 自动读取 .env 文件并写入环境变量
+# Load the .env file into environment variables automatically.
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 DOTENV_PATH = os.path.join(ROOT_DIR, '.env')
 load_dotenv(dotenv_path=DOTENV_PATH)
 # Silence DEBUG: prints during runs unless explicitly enabled
 silence_debug_prints(True)
 
-# 参数解析
+# Parse arguments.
 parser = argparse.ArgumentParser()
 parser.add_argument("--provider", type=str, default="QWEN",
                     help="Provider/env prefix, e.g. QWEN or API_YI2. "
@@ -57,13 +57,13 @@ else:
         )
 
 def load_custom_map(path):
-    print(f"DEBUG: [EVAL] 尝试加载自定义地图: {path}")
+    print(f"DEBUG: [EVAL] Loading custom map: {path}")
     with open(path, 'r', encoding='utf-8') as f:
         return json.load(f)
 
 if __name__ == '__main__':
-    # ===== 用户可配置区域 =====
-    # 模型/API（建议用环境变量传入，避免明文）
+    # ===== User configuration =====
+    # Model/API (prefer environment variables over plaintext credentials).
 
     if args.model == '':
         MODEL = os.getenv('MODEL', 'gpt-5-mini')
@@ -74,10 +74,10 @@ if __name__ == '__main__':
 
     log_suffix = f"{MODEL}_view{VIEW_SIZE}" if VIEW_SIZE is not None else f"{MODEL}_viewjson"
 
-    # 自定义地图路径（为空则使用默认随机任务）
+    # Custom map path (empty uses a default random task).
     CUSTOM_MAP_PATH = os.getenv('CUSTOM_MAP_PATH', os.path.join(ROOT_DIR, '18x18_map', '18x18_v1.json'))
 
-    # Agent 记忆窗口（通过环境变量快速验证）
+    # Agent memory windows (environment variables allow quick checks).
     AGENT_VIEW_MEMORY = os.getenv('AGENT_VIEW_MEMORY')
     AGENT_HISTORY_MEMORY = os.getenv('AGENT_HISTORY_MEMORY')
     try:
@@ -89,7 +89,7 @@ if __name__ == '__main__':
     except Exception:
         AGENT_HISTORY_MEMORY = None
 
-    # 启动层开关与 stable_fair 少量可调数值。机制开关统一由 registry preset 决定。
+    # Startup switches and tunable stable_fair values; registry presets control mechanism switches.
     def _to_bool(val, default=False):
         if val is None:
             return default
@@ -124,24 +124,24 @@ if __name__ == '__main__':
     PROTO_V2_HEADER_MAX_LEN = _int_env('PROTO_V2_HEADER_MAX_LEN', 0)
     PROTO_V2_TOTAL_MAX_LEN = _int_env('PROTO_V2_MAX_LEN', 220)
 
-    # 总开关：是否发送消息（覆盖所有消息路径，用于测试）
+    # Master message switch (overrides all message paths for testing).
     SEND_MESSAGES = _to_bool(os.getenv('SEND_MESSAGES'), True)
 
-    # 任务与可覆盖参数（为空/None 则由 JSON 决定或使用默认）
-    TASKS = ('Foraging',)  # 可选: 'Transport','Pursuit','Synchronization','Foraging','Flocking'
+    # Task and parameter overrides (empty/None uses JSON or defaults).
+    TASKS = ('Foraging',)  # Options: 'Transport','Pursuit','Synchronization','Foraging','Flocking'
     SEEDS = (42,)
     OVERRIDE = {
-        # None 表示不覆盖，由 JSON 决定（有则用JSON，无则默认）
-        'num_agents': None,      # 如果不指定，将使用 JSON map.agents 的数量
-        'max_round': 50,        # 轮数：JSON没有提供时用此默认；指定数字将覆盖
-        'width': None,           # 如果不指定，将使用 JSON map.width
-        'height': None,          # 如果不指定，将使用 JSON map.height
-        'view_size': None,       # 如果不指定，将使用 JSON map.agent_config.view_size
-        'communication_size': None,  # 如果不指定，将使用 JSON map.agent_config.communication_size
-        'agent_item_capacity': None, # 如果不指定，将使用 JSON map.agent_config.item_number
+        # None means no override: use JSON when available, otherwise defaults.
+        'num_agents': None,      # If unset, use the number of JSON map.agents.
+        'max_round': 50,        # Default if omitted from JSON; a specified number overrides it.
+        'width': None,           # If unset, use JSON map.width.
+        'height': None,          # If unset, use JSON map.height.
+        'view_size': None,       # If unset, use JSON map.agent_config.view_size.
+        'communication_size': None,  # If unset, use JSON map.agent_config.communication_size.
+        'agent_item_capacity': None, # If unset, use JSON map.agent_config.item_number.
     }
 
-    # ===== 评测提交 =====
+    # ===== Submit evaluation =====
     name = 1
 
     timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')
@@ -156,18 +156,18 @@ if __name__ == '__main__':
     safe_preset_name = ''.join(ch if (ch.isalnum() or ch in ('-', '_')) else '_' for ch in MECHANISM_PRESET)
     log_dir = os.path.join('.preset_logs', f"{timestamp}_{safe_map_label}_{safe_preset_name}_{log_suffix}")
 
-    # 预加载自定义地图（若提供）
+    # Preload the custom map, if provided.
     custom_map = None
     if CUSTOM_MAP_PATH:
         try:
             custom_map = load_custom_map(CUSTOM_MAP_PATH)
         except Exception as e:
-            print(f"ERROR: [EVAL] 自定义地图加载失败: {e}")
+            print(f"ERROR: [EVAL] Failed to load custom map: {e}")
             custom_map = None
 
     for task in TASKS:
         for seed in SEEDS:
-            # 计算各参数（eval 指定优先生效，否则由 JSON 或默认）
+            # Resolve parameters: eval overrides take precedence over JSON and defaults.
             if custom_map:
                 map_cfg = custom_map.get('map', {})
                 agent_cfg = map_cfg.get('agent_config', {})
@@ -187,7 +187,7 @@ if __name__ == '__main__':
                 json_comm = None
                 json_item_capacity = None
 
-            # num_agents 优先级：env > override > json(agent_number/list_len) > default
+            # num_agents priority: env > override > json(agent_number/list_len) > default.
             num_src = 'default'
             if os.getenv('NUM_AGENTS') is not None:
                 try:
@@ -208,13 +208,13 @@ if __name__ == '__main__':
                         base_agents = json_agent_number
                     else:
                         base_agents = json_agents_list_len or 2
-                    # 若 agents 列表比 agent_number 更长，取较大值以避免放置失败
+                    # Use the larger value if the agents list exceeds agent_number to avoid placement failures.
                     if json_agents_list_len and base_agents < json_agents_list_len:
-                        print(f"DEBUG: [EVAL] agent_number({base_agents}) < agents列表长度({json_agents_list_len})，采用较大值")
+                        print(f"DEBUG: [EVAL] agent_number({base_agents}) < agents list length({json_agents_list_len}); using the larger value")
                         base_agents = json_agents_list_len
                     num_agents = base_agents
                     num_src = 'json' if (json_agent_number or json_agents_list_len) else 'default'
-            # max_round 覆盖优先级：args > OVERRIDE > default(50)
+            # max_round priority: args > OVERRIDE > default(50).
             if isinstance(args.max_round, int) and args.max_round > 0:
                 max_round = int(args.max_round)
                 max_round_src = 'args'
@@ -226,7 +226,7 @@ if __name__ == '__main__':
                 max_round_src = 'default'
             width = OVERRIDE['width'] if OVERRIDE['width'] is not None else (json_width or 12)
             height = OVERRIDE['height'] if OVERRIDE['height'] is not None else (json_height or 12)
-            # view_size：env > override > json > default
+            # view_size:env > override > json > default
             view_src = 'default'
             view_env_raw = os.getenv('VIEW_SIZE')
             if view_env_raw is not None:
@@ -250,7 +250,7 @@ if __name__ == '__main__':
                     view_size = 9
                     view_src = 'default'
 
-            # communication_size：env > override > json > default(max(9, view+3))
+            # communication_size:env > override > json > default(max(9, view+3))
             comm_src = 'default'
             comm_env_raw = os.getenv('COMMUNICATION_SIZE')
             if comm_env_raw is not None:
@@ -274,7 +274,7 @@ if __name__ == '__main__':
                     communication_size = max(9, view_size + 3)
                     comm_src = 'default'
 
-            # agent item capacity：env > override > json(item_number) > default(4)
+            # agent item capacity:env > override > json(item_number) > default(4)
             cap_src = 'default'
             cap_env_raw = os.getenv('AGENT_ITEM_CAPACITY')
             agent_item_capacity = None
@@ -297,7 +297,7 @@ if __name__ == '__main__':
                     agent_item_capacity = 4
                     cap_src = 'default'
 
-            print(f"DEBUG: [EVAL] 提交任务: task={task}, seed={seed}, preset={MECHANISM_PRESET}, num_agents={num_agents}({num_src}), max_round={max_round}({max_round_src}), width={width}, height={height}, view={view_size}({view_src}), comm={communication_size}({comm_src}), item_cap={agent_item_capacity}({cap_src}), custom_map={'Y' if custom_map else 'N'}, view_mem={AGENT_VIEW_MEMORY}, hist_mem={AGENT_HISTORY_MEMORY}, kb_ttl={KB_TTL_ROUNDS}, kb_max={KB_MEMORY_MAX_ENTRIES}, kb_hints={KB_NEAREST_TABLES_K}/{KB_NEAREST_ITEMS_K}, response_mem={RESPONSE_MEMORY_K}")
+            print(f"DEBUG: [EVAL] Submitting task: task={task}, seed={seed}, preset={MECHANISM_PRESET}, num_agents={num_agents}({num_src}), max_round={max_round}({max_round_src}), width={width}, height={height}, view={view_size}({view_src}), comm={communication_size}({comm_src}), item_cap={agent_item_capacity}({cap_src}), custom_map={'Y' if custom_map else 'N'}, view_mem={AGENT_VIEW_MEMORY}, hist_mem={AGENT_HISTORY_MEMORY}, kb_ttl={KB_TTL_ROUNDS}, kb_max={KB_MEMORY_MAX_ENTRIES}, kb_hints={KB_NEAREST_TABLES_K}/{KB_NEAREST_ITEMS_K}, response_mem={RESPONSE_MEMORY_K}")
             mechanism_raw_config = {
                 'view_memory_k': VIEW_MEMORY_K,
                 'view_memory_max_lines': VIEW_MEMORY_MAX_LINES,
@@ -334,9 +334,9 @@ if __name__ == '__main__':
                 custom_map_path=CUSTOM_MAP_PATH if custom_map is not None else None,
                 agent_view_memory=AGENT_VIEW_MEMORY,
                 agent_history_memory=AGENT_HISTORY_MEMORY,
-                # 代理携带容量覆盖
+                # Override agent carrying capacity.
                 agent_carrying_capacity=agent_item_capacity,
-                # 消息发送总开关
+                # Master message sending switch.
                 messages_enabled=SEND_MESSAGES,
                 mechanism_preset=MECHANISM_PRESET,
                 mechanism_raw_config=mechanism_raw_config,

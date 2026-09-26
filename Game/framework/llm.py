@@ -3,16 +3,16 @@ import os
 
 from openai import AsyncOpenAI
 
-# 优先尝试全新的 google-genai SDK；若不可用则回退到 google-generativeai
+# Prefer the new google-genai SDK; fall back to google-generativeai if unavailable.
 try:
-    from google import genai as genai_new  # 新 SDK（google-genai）
+    from google import genai as genai_new  # New SDK (google-genai)
     HAS_GOOGLE_GENAI = True
 except Exception:
     genai_new = None
     HAS_GOOGLE_GENAI = False
 
 try:
-    import google.generativeai as genai  # 旧 SDK（google-generativeai）
+    import google.generativeai as genai  # Legacy SDK (google-generativeai)
 except Exception:
     genai = None
 
@@ -219,7 +219,7 @@ class Chat:
 
         request_kwargs = dict(
             model=self.model,
-            messages=[self.sys_prompt] + (self.msg if self.memory else self.msg[-1:]),  # 包含系统提示和消息历史
+            messages=[self.sys_prompt] + (self.msg if self.memory else self.msg[-1:]),  # System prompt and message history
             stream=self.stream,
             timeout=3600,
         )
@@ -245,17 +245,17 @@ class Chat:
 
 
 class GeminiChat:
-    """与 Chat 保持相同接口的 Gemini 官方 API 适配器。
-    - 通过 google-generativeai 调用官方 Gemini 模型
-    - 兼容 .system(), .generate(), .jump_back(), .usage, .msg 等属性
-    - generate 为异步：内部用线程执行同步 SDK，避免阻塞
+    """Official Gemini API adapter with the same interface as Chat.
+    - Calls official Gemini models through google-generativeai.
+    - Supports .system(), .generate(), .jump_back(), .usage, .msg, and related attributes.
+    - Async generate runs the synchronous SDK in a thread to avoid blocking.
     """
     def __init__(self, api_key, model='gemini-1.5-flash', stream=False, memory=False, sampling_seed=None):
         self.model = model
         self.msg = []
         self.memory = memory
         self.sys_prompt = {'role': 'system', 'content': ''}
-        self.stream = stream  # 当前不使用流式
+        self.stream = stream  # Streaming is currently unused.
         self.api_key = api_key
         # Backward-compatible completion tokens
         self.usage = 0
@@ -269,17 +269,17 @@ class GeminiChat:
         self.message_completion_tokens = 0
         self.sampling_seed = sampling_seed
 
-        # 新 SDK 优先；否则回退旧 SDK
+        # Prefer the new SDK; otherwise use the legacy SDK.
         self._use_new_sdk = bool(HAS_GOOGLE_GENAI)
         if self._use_new_sdk:
             try:
-                # 新 SDK 默认从环境变量读取密钥（GEMINI_API_KEY/GOOGLE_API_KEY）
+                # The new SDK reads GEMINI_API_KEY/GOOGLE_API_KEY from the environment by default.
                 self.client = genai_new.Client()
             except Exception:
                 self._use_new_sdk = False
         if not self._use_new_sdk:
             if genai is None:
-                raise ImportError("未安装 google-generativeai，请先安装：pip install google-generativeai")
+                raise ImportError("google-generativeai is not installed; run: pip install google-generativeai")
             try:
                 genai.configure(api_key=self.api_key)
             except Exception:
@@ -311,7 +311,7 @@ class GeminiChat:
         return override or None
 
     def _to_gemini_contents(self, extra_user_text=None):
-        """将内部消息历史转换为 Gemini contents 列表。"""
+        """Convert internal message history to a Gemini contents list."""
         contents = []
         if self.memory:
             for m in self.msg:
@@ -328,13 +328,13 @@ class GeminiChat:
 
     async def generate(self, content, sampling_override=None):
         del sampling_override
-        # 维护统一的对话历史（与 OpenAI 适配器一致）
+        # Maintain consistent conversation history, matching the OpenAI adapter.
         self.msg.append({'role': 'user', 'content': content})
 
         if self._use_new_sdk:
-            # 新 SDK 同步调用，放到线程池
+            # Run the new SDK's synchronous call in the thread pool.
             def _call_new():
-                # 简单折叠历史：system + 对话历史
+                # Combine system prompt and conversation history.
                 hist_lines = []
                 sys_text = self.sys_prompt.get('content', '')
                 if sys_text:
@@ -354,7 +354,7 @@ class GeminiChat:
 
             resp = await asyncio.to_thread(_call_new)
             text = getattr(resp, 'text', '') or ''
-            # 用量（若可得）
+            # Usage statistics, if available.
             usage_meta = getattr(resp, 'usage_metadata', None)
             try:
                 if usage_meta is not None:
@@ -371,7 +371,7 @@ class GeminiChat:
             except Exception:
                 pass
         else:
-            # 旧 SDK GenerativeModel
+            # Legacy SDK GenerativeModel.
             def _call_old():
                 model = genai.GenerativeModel(
                     self.model,
@@ -409,7 +409,7 @@ class GeminiChat:
             except Exception:
                 pass
 
-        # 追加到历史
+        # Append to history.
         self.msg.append({'role': 'assistant', 'content': text})
         return text
 class UserAgent:

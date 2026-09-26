@@ -1,23 +1,23 @@
 """
-增强的地形管理系统 - 统一管理地形和物品
-基于现有的CapacityMesh进行扩展，确保向后兼容
+Enhanced terrain management: unified terrain and item management.
+Extends CapacityMesh while preserving backward compatibility.
 """
 
 import numpy as np
 from masbench.physics import CapacityMesh
 
 class Item:
-    """物品类，表示可放置在格子中的物品"""
+    """An item that can be placed in a grid cell."""
     
     def __init__(self, item_type, quantity=1):
-        print(f"DEBUG: 创建Item对象，类型: {item_type}, 数量: {quantity}")
+        print(f"DEBUG: Creating Item: type={item_type}, quantity={quantity}")
         self.item_type = item_type  # 'wood', 'stone', 'sand', 'food'
         self.quantity = quantity
         self.score_value = self._get_score_value()
-        print(f"DEBUG: Item创建完成，分数值: {self.score_value}")
+        print(f"DEBUG: Item created; score value: {self.score_value}")
     
     def _get_score_value(self):
-        """根据物品类型返回分数值"""
+        """Return the score value for the item type."""
         values = {'wood': 1, 'stone': 2, 'sand': 1, 'food': 1}
         return values.get(self.item_type, 0)
     
@@ -27,46 +27,46 @@ class Item:
 
 class EnhancedCapacityMesh(CapacityMesh):
     """
-    增强的CapacityMesh类，统一管理地形和物品
-    继承自CapacityMesh确保物理引擎兼容性
+    Enhanced CapacityMesh with unified terrain and item management.
+    Inherits CapacityMesh for physics engine compatibility.
     """
     
-    # 地形类型配置 - 两层架构：地形层 + 物品层
+    # Terrain configuration: terrain layer plus item layer.
     TERRAIN_CONFIG = {
-        # 地形类型: (显示符号, 可通行, 可存储物品, 默认容量, 是否静态)
-        'empty': ('.', True, True, 10, False),      # 空地 - 可通行，可存储物品
-        'mountain': ('M', False, False, 0, True),   # 山 - 不可通行，不可存储
-        'river': ('R', False, False, 0, True),       # 河 - 不可通行，不可存储
-        'wall': ('W', False, False, 0, True),       # 墙 - 不可通行，不可存储
-        'resource': ('r', True, True, 5, True),     # 资源地形 - 可通行，可存储，初始放置物品
-        'table': ('T', True, True, 10, True),       # 工作台 - 可通行，可存储物品
-        'forest': ('F', True, True, 3, True),       # 森林 - 可通行，可存储物品
-        'grass': ('G', True, True, 2, True),        # 草地 - 可通行，可存储物品
+        # Terrain type: (symbol, passable, stores_items, default_capacity, static).
+        'empty': ('.', True, True, 10, False),      # Empty: passable, stores items.
+        'mountain': ('M', False, False, 0, True),   # Mountain: impassable, no storage.
+        'river': ('R', False, False, 0, True),       # River: impassable, no storage.
+        'wall': ('W', False, False, 0, True),       # Wall: impassable, no storage.
+        'resource': ('r', True, True, 5, True),     # Resource: passable, stores items, initially populated.
+        'table': ('T', True, True, 10, True),       # Table: passable, stores items.
+        'forest': ('F', True, True, 3, True),       # Forest: passable, stores items.
+        'grass': ('G', True, True, 2, True),        # Grass: passable, stores items.
     }
     
     def __init__(self, terrain_type, position, shape=None, capacity=None, name=None,
                  type_caps: dict | None = None,
                  per_type_default: int | None = None):
         """
-        初始化增强的地形
+        Initialize enhanced terrain.
         
         Args:
-            terrain_type: 地形类型，如'empty', 'mountain'等
-            position: 位置坐标 (y, x)
-            shape: 形状数组，默认为1x1
-            capacity: 容量，默认为配置中的默认值
-            name: 名称，默认为地形类型的显示符号
+            terrain_type: Terrain type, such as 'empty' or 'mountain'.
+            position: Position coordinates (y, x).
+            shape: Shape array, defaulting to 1x1.
+            capacity: Capacity, defaulting to the configured value.
+            name: Name, defaulting to the terrain display symbol.
         """
-        print(f"DEBUG: 初始化EnhancedCapacityMesh，地形类型: {terrain_type}, 位置: {position}")
+        print(f"DEBUG: Initializing EnhancedCapacityMesh: terrain={terrain_type}, position={position}")
         
-        # 获取地形配置
+        # Get terrain configuration.
         if terrain_type not in self.TERRAIN_CONFIG:
-            raise ValueError(f"未知的地形类型: {terrain_type}")
+            raise ValueError(f"Unknown terrain type: {terrain_type}")
         
         config = self.TERRAIN_CONFIG[terrain_type]
         display_symbol, traversable, can_store_items, default_capacity, is_static = config
         
-        # 设置默认值
+        # Set defaults.
         if shape is None:
             shape = np.array([[display_symbol]], dtype=str)
         if name is None:
@@ -74,18 +74,18 @@ class EnhancedCapacityMesh(CapacityMesh):
         if capacity is None:
             capacity = default_capacity
         
-        print(f"DEBUG: 地形配置 - 符号: {display_symbol}, 可通行: {traversable}, 可存储: {can_store_items}, 容量: {capacity}")
+        print(f"DEBUG: Terrain configuration - symbol={display_symbol}, passable={traversable}, stores_items={can_store_items}, capacity={capacity}")
         
-        # 调用父类构造函数
+        # Call the parent constructor.
         super().__init__(position, shape, is_static, name=name, capacity=capacity)
         
-        # 扩展属性
+        # Extended attributes.
         self.terrain_type = terrain_type
         self.traversable = traversable
         self.can_store_items = can_store_items
-        self.items = []  # 物品列表
+        self.items = []  # Item list
         self.display_symbol = display_symbol
-        # Table 扩展：按类型容量（可选）与默认单类型容量（可选）
+        # Table extensions: optional per-type capacities and default per-type capacity.
         self.capacity_total = int(getattr(self, 'capacity', 0))
         try:
             self.capacity_by_type = {str(k): int(v) for k, v in (type_caps or {}).items()} if type_caps else None
@@ -96,19 +96,19 @@ class EnhancedCapacityMesh(CapacityMesh):
         except Exception:
             self.per_type_default = None
         
-        print(f"DEBUG: EnhancedCapacityMesh初始化完成，最终名称: {self.name}")
+        print(f"DEBUG: EnhancedCapacityMesh initialized; final name: {self.name}")
     
     def add_item(self, item_type, quantity=1):
-        """向格子中添加物品"""
-        print(f"DEBUG: 尝试添加物品，类型: {item_type}, 数量: {quantity}")
+        """Add items to the cell."""
+        print(f"DEBUG: Adding items: type={item_type}, quantity={quantity}")
         
         if not self.can_store_items:
-            print(f"DEBUG: 失败 - 地形 {self.terrain_type} 不能存储物品")
+            print(f"DEBUG: Failed - terrain {self.terrain_type} cannot store items")
             return False
         
-        # 检查容量：先类型后总量（仅当配置了类型容量时）
+        # Check per-type capacity first, if configured, then total capacity.
         total_quantity = sum(item.quantity for item in self.items)
-        # 类型余量（可选）
+        # Optional remaining capacity by type.
         if self.capacity_by_type is not None or self.per_type_default is not None:
             cap_type = None
             if self.capacity_by_type and item_type in self.capacity_by_type:
@@ -118,27 +118,27 @@ class EnhancedCapacityMesh(CapacityMesh):
             if cap_type is not None:
                 cur_type_q = sum(it.quantity for it in self.items if it.item_type == item_type)
                 if cur_type_q + quantity > cap_type:
-                    print(f"DEBUG: 失败 - 类型容量不足 {item_type}: {cur_type_q}+{quantity} > {cap_type}")
+                    print(f"DEBUG: Failed - insufficient capacity for {item_type}: {cur_type_q}+{quantity} > {cap_type}")
                     return False
-        # 总余量
+        # Total remaining capacity.
         if total_quantity + quantity > self.capacity:
-            print(f"DEBUG: 失败 - 容量不足，当前: {total_quantity}, 尝试添加: {quantity}, 总容量: {self.capacity}")
+            print(f"DEBUG: Failed - insufficient capacity: current={total_quantity}, requested={quantity}, total_capacity={self.capacity}")
             return False
         
-        # 查找相同类型的物品
+        # Find items of the same type.
         for item in self.items:
             if item.item_type == item_type:
                 item.quantity += quantity
-                print(f"DEBUG: 成功 - 增加现有物品数量，新数量: {item.quantity}")
+                print(f"DEBUG: Success - increased existing item quantity to {item.quantity}")
                 return True
         
-        # 添加新物品
+        # Add a new item.
         new_item = Item(item_type, quantity)
         self.items.append(new_item)
-        print(f"DEBUG: 成功 - 添加新物品: {new_item}")
+        print(f"DEBUG: Success - added new item: {new_item}")
         return True
 
-    # ===== Table容量辅助：查询剩余 =====
+    # ===== Table capacity helpers: remaining capacity =====
     def get_remaining_total(self) -> int:
         try:
             return max(0, int(getattr(self, 'capacity', 0)) - int(self.get_items_total_quantity()))
@@ -146,7 +146,7 @@ class EnhancedCapacityMesh(CapacityMesh):
             return 0
 
     def get_remaining_for_type(self, item_type: str):
-        """返回指定类型的剩余可放置容量；如果未配置类型上限，返回None表示无限制（仅受总容量约束）。"""
+        """Return remaining capacity for a type, or None if no type limit is configured (total capacity still applies)."""
         try:
             cap_type = None
             if self.capacity_by_type and item_type in self.capacity_by_type:
@@ -165,97 +165,97 @@ class EnhancedCapacityMesh(CapacityMesh):
         for t in types:
             rem = self.get_remaining_for_type(t)
             if rem is not None:
-                # 仍需受总剩余约束
+                # Total remaining capacity still applies.
                 out[t] = max(0, min(int(rem), int(self.get_remaining_total())))
         return out
     
     def remove_item(self, item_type, quantity=1):
-        """从格子中移除物品"""
-        print(f"DEBUG: 尝试移除物品，类型: {item_type}, 数量: {quantity}")
+        """Remove items from the cell."""
+        print(f"DEBUG: Removing items: type={item_type}, quantity={quantity}")
         
         for i, item in enumerate(self.items):
             if item.item_type == item_type:
                 if item.quantity >= quantity:
                     item.quantity -= quantity
-                    print(f"DEBUG: 成功 - 移除物品，剩余数量: {item.quantity}")
+                    print(f"DEBUG: Success - removed items; remaining quantity: {item.quantity}")
                     
                     if item.quantity == 0:
                         removed_item = self.items.pop(i)
-                        print(f"DEBUG: 物品数量为0，完全移除: {removed_item}")
+                        print(f"DEBUG: Item quantity reached zero; removed: {removed_item}")
                     
                     return True
                 else:
-                    print(f"DEBUG: 失败 - 物品数量不足，现有: {item.quantity}, 请求: {quantity}")
+                    print(f"DEBUG: Failed - insufficient items: available={item.quantity}, requested={quantity}")
                     return False
         
-        print(f"DEBUG: 失败 - 未找到物品类型: {item_type}")
+        print(f"DEBUG: Failed - item type not found: {item_type}")
         return False
     
     def get_items_total_quantity(self):
-        """获取物品总数量"""
+        """Return the total item quantity."""
         total = sum(item.quantity for item in self.items)
-        print(f"DEBUG: 获取物品总数量: {total}")
+        print(f"DEBUG: Total item quantity: {total}")
         return total
     
     def get_item_quantity(self, item_type):
-        """获取特定物品类型的数量"""
+        """Return the quantity of a specific item type."""
         for item in self.items:
             if item.item_type == item_type:
-                print(f"DEBUG: 获取物品 {item_type} 数量: {item.quantity}")
+                print(f"DEBUG: Quantity of {item_type}: {item.quantity}")
                 return item.quantity
-        print(f"DEBUG: 物品 {item_type} 不存在，数量: 0")
+        print(f"DEBUG: Item {item_type} is absent; quantity: 0")
         return 0
     
     def get_display_name(self):
-        """获取地形的完整显示名称，包含地形和物品信息"""
+        """Return the full display name, including terrain and item information."""
         
-        # Table特殊处理：始终显示T符号
+        # Tables always display the T symbol.
         if self.terrain_type == 'table':
             result = 'T'
-            # print(f"DEBUG: 获取显示名称(Table特殊处理): {result}")
+            # print(f"DEBUG: Display name (table special case): {result}")
             return result
         
-        # 优先显示物品信息：如果有物品，显示物品类型的第一个字符
+        # Prefer item information: display the initial character of the item type when items exist.
         if self.can_store_items and self.items:
-            # 获取第一个物品的类型，取第一个字符，保持小写避免与墙体(W)冲突
+            # Use the first item's type initial, lowercase where possible to avoid wall W conflicts.
             first_item_type = self.items[0].item_type
-            # 资源显示映射：wood->w, sand->s, stone->s (小写，避免与W墙体冲突)
+            # Resource symbols: wood->w, sand->s, stone->S; avoid conflicts with wall W.
             display_mapping = {
                 'wood': 'w',
                 'sand': 's', 
-                'stone': 'S'  # 石头也显示为s，通过mesh_type区分
+                'stone': 'S'  # Stone uses uppercase S to distinguish it from sand.
             }
             display_char = display_mapping.get(first_item_type, first_item_type[0].lower() if first_item_type else self.display_symbol)
             result = display_char
-            # print(f"DEBUG: 获取显示名称(优先物品): {result} (物品: {first_item_type})")
+            # print(f"DEBUG: Display name (item priority): {result} (item: {first_item_type})")
             return result
         
-        # 没有物品时的显示：
-        # - 对于资源占位地形(resource)，为空时应显示为空地('.') 以保持状态一致
+        # Display when no items remain:
+        # - Empty resource placeholders display '.' for consistency with empty ground.
         if self.terrain_type == 'resource':
             result = '.'
             return result
-        # - 其他地形按其基础符号显示
+        # - Other terrain uses its base symbol.
         result = self.display_symbol
-        # print(f"DEBUG: 获取显示名称(基础地形): {result}")
+        # print(f"DEBUG: Display name (base terrain): {result}")
         return result
     
     def is_depleted(self):
-        """重写耗尽检查，考虑物品存储"""
+        """Override depletion checks to account for item storage."""
         if self.terrain_type.endswith('_source'):
-            # 资源源类型的耗尽检查
+            # Check depletion of resource sources.
             depleted = super().is_depleted()
-            print(f"DEBUG: 资源源耗尽检查: {depleted}")
+            print(f"DEBUG: Resource source depletion check: {depleted}")
             return depleted
         else:
-            # 存储类型的耗尽检查
+            # Check depletion of storage terrain.
             total_items = self.get_items_total_quantity()
             depleted = total_items >= self.capacity
-            print(f"DEBUG: 存储地形耗尽检查，物品总数: {total_items}, 容量: {self.capacity}, 耗尽: {depleted}")
+            print(f"DEBUG: Storage depletion check: items={total_items}, capacity={self.capacity}, depleted={depleted}")
             return depleted
     
     def get_terrain_info(self):
-        """获取地形的详细信息"""
+        """Return detailed terrain information."""
         info = {
             'terrain_type': self.terrain_type,
             'position': self.pos,
@@ -267,56 +267,56 @@ class EnhancedCapacityMesh(CapacityMesh):
             'items_detail': [{'type': item.item_type, 'quantity': item.quantity} for item in self.items],
             'display_name': self.get_display_name()
         }
-        print(f"DEBUG: 获取地形信息: {info}")
+        print(f"DEBUG: Terrain information: {info}")
         return info
     
     def __repr__(self):
-        """重写对象表示"""
+        """Override the object representation."""
         items_info = f" items={self.items}" if self.items else ""
         return f"EnhancedCapacityMesh('{self.terrain_type}'@{self.pos}, capacity={self.capacity}{items_info})"
 
 
-# 地形工厂函数
+# Terrain factory.
 def create_terrain(terrain_type, position, **kwargs):
-    """创建地形的工厂函数"""
-    print(f"DEBUG: 创建地形，类型: {terrain_type}, 位置: {position}, 参数: {kwargs}")
+    """Create terrain using the factory."""
+    print(f"DEBUG: Creating terrain: type={terrain_type}, position={position}, parameters={kwargs}")
     
-    # 处理特殊形状
+    # Handle special shapes.
     shape = kwargs.get('shape')
     if shape is not None and not isinstance(shape, np.ndarray):
         shape = np.array(shape, dtype=str)
         kwargs['shape'] = shape
     
     terrain = EnhancedCapacityMesh(terrain_type, position, **kwargs)
-    print(f"DEBUG: 地形创建成功: {terrain}")
+    print(f"DEBUG: Terrain created: {terrain}")
     return terrain
 
 
-# 测试代码
+# Test code.
 if __name__ == "__main__":
-    print("=== 测试EnhancedCapacityMesh ===")
+    print("=== Testing EnhancedCapacityMesh ===")
     
-    # 测试空地
+    # Test empty ground.
     ground = create_terrain('empty', (5, 5))
-    print(f"空地创建: {ground}")
+    print(f"Created empty ground: {ground}")
     
-    # 测试添加物品
+    # Test adding items.
     ground.add_item('wood', 2)
     ground.add_item('stone', 1)
-    print(f"添加物品后: {ground}")
+    print(f"After adding items: {ground}")
     
-    # 测试显示名称
-    print(f"显示名称: {ground.get_display_name()}")
+    # Test the display name.
+    print(f"Display name: {ground.get_display_name()}")
     
-    # 测试山脉（不可通行）
+    # Test impassable mountains.
     mountain = create_terrain('mountain', (3, 3))
-    print(f"山脉创建: {mountain}")
-    print(f"山脉可通行: {mountain.traversable}")
+    print(f"Created mountain: {mountain}")
+    print(f"Mountain passable: {mountain.traversable}")
     
-    # 测试巢穴
+    # Test the nest.
     nest = create_terrain('nest', (7, 7), capacity=3)
-    print(f"巢穴创建: {nest}")
+    print(f"Created nest: {nest}")
     nest.add_item('food', 2)
-    print(f"巢穴添加食物后: {nest.get_display_name()}")
+    print(f"Nest after adding food: {nest.get_display_name()}")
     
-    print("=== 测试完成 ===")
+    print("=== Tests complete ===")

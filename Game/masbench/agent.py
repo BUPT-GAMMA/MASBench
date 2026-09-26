@@ -54,7 +54,7 @@ def view2str(view_full, offset, map_size: dict | None = None):
     view_str += "   " + " ".join(header_indices)
     return view_str
 
-# 动作常量定义
+# Action constants.
 class Actions:
     UP = "UP"
     DOWN = "DOWN" 
@@ -63,7 +63,7 @@ class Actions:
     STAY = "STAY"
     PICK_UP = "PICK_UP"
     PUT_DOWN = "PUT_DOWN"
-    # MSG 动作已废弃：采用update前的严格P2P消息阶段
+    # MSG is deprecated; use the strict P2P message phase before update.
 
 # def view2str(view_full, offset):
 #     i1 = offset[0] - view_full.shape[0] // 2
@@ -89,43 +89,43 @@ class MASAgent(Agent):
                  mechanism_preset='base',
                  mechanism_raw_config=None):
         """
-        初始化MASAgent
+        Initialize MASAgent.
         
         Parameters:
-            name: 智能体名称
-            brain: LLM大脑对象  
-            sys_prompt: 系统提示词
-            memory: 记忆步数
-            carrying_capacity: 携带容量（仅在enable_inventory=True时生效）
-            enable_inventory: 是否启用增强库存系统
+            name: Agent name.
+            brain: LLM brain object.
+            sys_prompt: System prompt.
+            memory: Number of memory steps.
+            carrying_capacity: Carrying capacity (effective only when enable_inventory=True).
+            enable_inventory: Whether to enable the enhanced inventory system.
         """
         super().__init__(name, brain, sys_prompt)
         self.history = []
         self.mesh = None
         self.views = []
-        # 兼容旧参数memory：若未显式提供，则视野与历史的记忆窗口均使用memory
+        # Backward compatibility: use memory for both view and history windows unless explicitly provided.
         self.memory = memory
         self.view_memory = memory if view_memory is None else int(view_memory)
         self.history_memory = memory if history_memory is None else int(history_memory)
         self.escaped = False
         
-        # 🎯 新增：可选的增强功能配置
+        # Optional enhanced feature configuration.
         self.carrying_capacity = carrying_capacity
         self.enable_inventory = enable_inventory
         
-        # 获取所有动作常量，排除内部属性
+        # Collect action constants, excluding internal attributes.
         action_values = [v for k, v in Actions.__dict__.items() if not k.startswith('_') and isinstance(v, str) and v != 'MSG']
         self.valid_actions = action_values
         
-        # print(f"DEBUG: Agent {name} 初始化，可用动作: {self.valid_actions}")
-        # print(f"DEBUG: Agent {name} 增强库存系统: {'启用' if enable_inventory else '禁用'}")
+        # print(f"DEBUG: Agent {name} initialized; available actions: {self.valid_actions}")
+        # print(f"DEBUG: Agent {name} enhanced inventory: {'enabled' if enable_inventory else 'disabled'}")
         if enable_inventory:
             pass
-            # print(f"DEBUG: Agent {name} 携带容量: {carrying_capacity}")
+            # print(f"DEBUG: Agent {name} carrying capacity: {carrying_capacity}")
         
         self.prompt = ''
 
-        # === 新增：结构化视野记忆 & 消息记忆配置 ===
+        # === Structured view memory and message memory configuration ===
         self.enable_structured_view_memory = bool(enable_structured_view_memory)
         self.view_memory_k = int(view_memory_k)
         self.view_memory_max_lines = int(view_memory_max_lines)
@@ -134,10 +134,10 @@ class MASAgent(Agent):
             self.view_struct_mem = deque(maxlen=self.view_memory_k)
         except Exception:
             self.view_struct_mem = deque(maxlen=5)
-        # print(f"DEBUG: Agent {name} 结构化视野记忆: enable={self.enable_structured_view_memory}, K={self.view_memory_k}, max_lines={self.view_memory_max_lines}")
-        # print(f"DEBUG: Agent {name} 消息记忆: enable={self.enable_message_memory}")
-        # 半格式通信(v1)已移除
-        # 合并记忆参数
+        # print(f"DEBUG: Agent {name} structured view memory: enable={self.enable_structured_view_memory}, K={self.view_memory_k}, max_lines={self.view_memory_max_lines}")
+        # print(f"DEBUG: Agent {name} message memory: enable={self.enable_message_memory}")
+        # Semi-structured communication (v1) has been removed.
+        # Merge memory parameters.
         try:
             self.structured_memory_t = int(structured_memory_t) if structured_memory_t is not None else int(self.view_memory_k)
         except Exception:
@@ -146,32 +146,32 @@ class MASAgent(Agent):
             self.structured_memory_max_entries = int(structured_memory_max_entries)
         except Exception:
             self.structured_memory_max_entries = 20
-        # 位置->观测快照（最近一次）
+        # Position -> latest observation snapshot.
         self.known_map = {}
-        # print(f"DEBUG: Agent {name} 结构化记忆窗口T={self.structured_memory_t}, 展示上限={self.structured_memory_max_entries}")
-        # === 统一知识库（KB）配置（直接生效；来源由各自开关控制）===
-        # 视野优先窗口：最近 N 回合内，view 覆盖 msg（但 msg 可补缺）
+        # print(f"DEBUG: Agent {name} structured memory window T={self.structured_memory_t}, display limit={self.structured_memory_max_entries}")
+        # === Unified knowledge base (KB) configuration (effective directly; sources have separate switches) ===
+        # View priority window: view overrides msg within N rounds, while msg may fill gaps.
         self.kb_view_dominance_window = 3
-        # 超过 N 回合未更新则标记陈旧
+        # Mark entries stale after N rounds without updates.
         self.kb_stale_after_rounds = 10
-        # 超过 N 回合未更新则从 KB 清理
+        # Remove entries from the KB after N rounds without updates.
         self.kb_ttl_rounds = 50
-        # 每位置保留的消息证据上限
+        # Maximum message evidence entries per position.
         self.kb_msg_evidence_k = 10
-        # print(f"DEBUG: Agent {name} KB 配置: view_dominance={self.kb_view_dominance_window}, stale_after={self.kb_stale_after_rounds}, ttl={self.kb_ttl_rounds}")
+        # print(f"DEBUG: Agent {name} KB configuration: view_dominance={self.kb_view_dominance_window}, stale_after={self.kb_stale_after_rounds}, ttl={self.kb_ttl_rounds}")
         
-        # 🎯 条件性库存系统初始化
+        # Initialize inventory conditionally.
         if self.enable_inventory:
-            # 新的增强库存系统 - 使用单一Item对象(单物品类型约束)
-            self.inventory_item = None  # Optional[Item] - 只能携带一种物品类型
-            # print(f"DEBUG: Agent {name} 初始化增强库存系统，容量: {carrying_capacity}")
-            # print(f"DEBUG: Agent {name} 启用单物品类型约束")
+            # Enhanced inventory uses a single Item object (one item type at a time).
+            self.inventory_item = None  # Optional[Item] - only one item type can be carried.
+            # print(f"DEBUG: Agent {name} initialized enhanced inventory; capacity: {carrying_capacity}")
+            # print(f"DEBUG: Agent {name} enabled the single-item-type constraint")
         else:
-            # 保持原有的简单携带状态（向后兼容）
+            # Preserve the simple carrying state for backward compatibility.
             self.is_carrying = False
             self.carrying_item = None
             self.item_quantity = 0
-            # print(f"DEBUG: Agent {name} 使用传统携带系统")
+            # print(f"DEBUG: Agent {name} uses the legacy carrying system")
 
         # Protocol V2 routing/answer bookkeeping
         self.protocol_v2_recent_answers = {}
@@ -317,7 +317,7 @@ class MASAgent(Agent):
                 rnd = e.get('round')
                 ph = e.get('phase')
                 txt = e.get('response', '')
-                # 不截断，但可做极端兜底
+                # No truncation, except for an optional extreme-case safeguard.
                 if len(txt) > 2000:
                     txt = txt[:2000] + '...'
                 lines.append(f"- [Round {rnd}][{ph}] {txt}")
@@ -327,14 +327,14 @@ class MASAgent(Agent):
 
     def build_random_target_message_prompt(self, obs, target_name: str, target_info: dict | None = None) -> str:
         """
-        构造用于随机路由模式的消息内容提示：目标已随机选定，LLM 仅需决定消息内容。
-        要求输出一行：
+        Build the content prompt for random routing: the target is already selected; the LLM only decides what to say.
+        Require a single output line:
           MSG: <your message text>
         """
         round_num = obs.get('round', 0)
         pos = obs.get('position', {}) or {}
         x, y = pos.get('x'), pos.get('y')
-        # 目标信息
+        # Target information.
         target_info = target_info or {}
         in_view = bool(target_info.get('in_view_range', False))
         asked_last_round = bool(target_info.get('asked_last_round', False))
@@ -356,139 +356,139 @@ class MASAgent(Agent):
         prompt = "\n".join(lines)
         return prompt
 
-    # 🎯 新增：库存管理方法（兼容新旧系统）
+    # Inventory management methods compatible with both systems.
     def get_total_carrying(self):
-        """获取当前携带的总物品数量"""
+        """Return the total number of items currently carried."""
         if self.enable_inventory:
             total = self.inventory_item.quantity if self.inventory_item else 0
-            print(f"DEBUG: {self.name} 总携带量: {total}")
+            print(f"DEBUG: {self.name} total carried: {total}")
             return total
         else:
-            # 向后兼容：传统系统
+            # Backward compatibility: legacy system.
             carrying = 1 if getattr(self, 'is_carrying', False) else 0
-            print(f"DEBUG: {self.name} 传统携带状态: {carrying}")
+            print(f"DEBUG: {self.name} legacy carrying state: {carrying}")
             return carrying
     
     def can_carry_more(self, quantity=1):
-        """检查是否还能携带更多物品"""
+        """Check whether more items can be carried."""
         current_carrying = self.get_total_carrying()
         can_carry = current_carrying + quantity <= self.carrying_capacity
-        print(f"DEBUG: {self.name} 容量检查: {current_carrying}+{quantity} <= {self.carrying_capacity} = {can_carry}")
+        print(f"DEBUG: {self.name} capacity check: {current_carrying}+{quantity} <= {self.carrying_capacity} = {can_carry}")
         return can_carry
     
     def get_carrying_item_type(self):
-        """获取当前携带的物品类型"""
+        """Return the type of item currently carried."""
         if self.enable_inventory:
             item_type = self.inventory_item.item_type if self.inventory_item else None
-            print(f"DEBUG: {self.name} 当前携带物品类型: {item_type}")
+            print(f"DEBUG: {self.name} current carried item type: {item_type}")
             return item_type
         else:
-            # 向后兼容：传统系统
+            # Backward compatibility: legacy system.
             item_type = getattr(self, 'carrying_item', None)
-            print(f"DEBUG: {self.name} 传统携带物品类型: {item_type}")
+            print(f"DEBUG: {self.name} legacy carried item type: {item_type}")
             return item_type
     
     def can_carry_item_type(self, item_type):
-        """检查是否可以携带指定类型的物品（单物品类型约束）"""
+        """Check whether an item type can be carried under the single-item-type constraint."""
         if not self.enable_inventory:
-            # 传统系统不受单物品类型约束
+            # The legacy system does not enforce the single-item-type constraint.
             return True
         
         current_type = self.get_carrying_item_type()
         if current_type is None:
-            # 没有携带物品，可以携带任何类型
+            # An empty inventory can accept any item type.
             can_carry = True
         else:
-            # 已经携带物品，只能携带相同类型
+            # A nonempty inventory can accept only the same item type.
             can_carry = current_type == item_type
         
-        print(f"DEBUG: {self.name} 单物品类型约束检查: 当前类型={current_type}, 目标类型={item_type}, 可携带={can_carry}")
+        print(f"DEBUG: {self.name} single-item-type check: current={current_type}, requested={item_type}, allowed={can_carry}")
         return can_carry
     
     def get_remaining_capacity(self):
-        """获取剩余容量"""
+        """Return remaining capacity."""
         remaining = self.carrying_capacity - self.get_total_carrying()
-        print(f"DEBUG: {self.name} 剩余容量: {remaining}")
+        print(f"DEBUG: {self.name} remaining capacity: {remaining}")
         return remaining
     
     def add_to_inventory(self, item_type, quantity):
-        """向库存添加物品（仅在启用增强系统时可用）"""
+        """Add items to inventory (available only with the enhanced system)."""
         if not self.enable_inventory:
-            print(f"DEBUG: {self.name} 增强库存系统未启用，无法使用add_to_inventory")
+            print(f"DEBUG: {self.name} enhanced inventory is disabled; add_to_inventory is unavailable")
             return False
         
-        # 检查单物品类型约束
+        # Check the single-item-type constraint.
         if not self.can_carry_item_type(item_type):
-            print(f"DEBUG: {self.name} 单物品类型约束阻止，无法携带 {item_type}")
+            print(f"DEBUG: {self.name} cannot carry {item_type}: single-item-type constraint")
             return False
         
         if not self.can_carry_more(quantity):
-            print(f"DEBUG: {self.name} 容量不足，无法携带 {quantity} 个 {item_type}")
+            print(f"DEBUG: {self.name} insufficient capacity for {quantity} units of {item_type}")
             return False
         
-        # 添加到库存
+        # Add to inventory.
         if self.inventory_item is None:
-            # 首次添加物品
+            # Add the first item.
             self.inventory_item = Item(item_type, quantity)
-            print(f"DEBUG: {self.name} 首次添加物品: {self.inventory_item}")
+            print(f"DEBUG: {self.name} added first item: {self.inventory_item}")
         else:
-            # 增加现有物品数量
+            # Increase the existing item quantity.
             self.inventory_item.quantity += quantity
-            print(f"DEBUG: {self.name} 增加物品数量: {self.inventory_item}")
+            print(f"DEBUG: {self.name} increased item quantity: {self.inventory_item}")
         
-        print(f"DEBUG: {self.name} 成功添加到库存: {item_type}x{quantity}")
-        print(f"DEBUG: {self.name} 当前库存: {self.get_inventory_display()}")
+        print(f"DEBUG: {self.name} added to inventory: {item_type}x{quantity}")
+        print(f"DEBUG: {self.name} current inventory: {self.get_inventory_display()}")
         return True
     
     def remove_from_inventory(self, item_type, quantity):
-        """从库存移除物品（仅在启用增强系统时可用）"""
+        """Remove items from inventory (available only with the enhanced system)."""
         if not self.enable_inventory:
-            print(f"DEBUG: {self.name} 增强库存系统未启用，无法使用remove_from_inventory")
+            print(f"DEBUG: {self.name} enhanced inventory is disabled; remove_from_inventory is unavailable")
             return False
         
         if self.inventory_item is None:
-            print(f"DEBUG: {self.name} 库存为空，无法移除")
+            print(f"DEBUG: {self.name} inventory is empty; cannot remove items")
             return False
         
         if self.inventory_item.item_type != item_type:
-            print(f"DEBUG: {self.name} 库存中没有 {item_type}，当前有: {self.inventory_item.item_type}")
+            print(f"DEBUG: {self.name} inventory has no {item_type}; current type: {self.inventory_item.item_type}")
             return False
         
         if self.inventory_item.quantity < quantity:
-            print(f"DEBUG: {self.name} {item_type} 数量不足: {self.inventory_item.quantity} < {quantity}")
+            print(f"DEBUG: {self.name} insufficient {item_type}: {self.inventory_item.quantity} < {quantity}")
             return False
         
-        # 从库存移除
+        # Remove from inventory.
         self.inventory_item.quantity -= quantity
-        print(f"DEBUG: {self.name} 成功从库存移除: {item_type}x{quantity}")
+        print(f"DEBUG: {self.name} removed from inventory: {item_type}x{quantity}")
         
-        # 如果数量为0，清空库存
+        # Clear inventory when the quantity reaches zero.
         if self.inventory_item.quantity == 0:
             self.inventory_item = None
-            print(f"DEBUG: {self.name} 库存已清空")
+            print(f"DEBUG: {self.name} inventory cleared")
         
-        print(f"DEBUG: {self.name} 移除后库存: {self.get_inventory_display()}")
+        print(f"DEBUG: {self.name} inventory after removal: {self.get_inventory_display()}")
         return True
     
     def get_inventory_display(self):
-        """获取库存显示字符串"""
+        """Return the inventory display string."""
         if not self.enable_inventory:
-            # 传统系统显示
+            # Legacy system display.
             if getattr(self, 'is_carrying', False):
                 item = getattr(self, 'carrying_item', 'unknown')
                 return f"carrying {item}"
             return "empty"
         
-        # 增强系统显示
+        # Enhanced system display.
         if self.inventory_item is None:
             return "empty"
         
         return f"{self.inventory_item.item_type}:{self.inventory_item.quantity} ({self.get_total_carrying()}/{self.carrying_capacity})"
     
     def has_item(self, item_type):
-        """检查是否拥有特定物品"""
+        """Check whether a specific item is available."""
         if not self.enable_inventory:
-            # 传统系统检查
+            # Legacy system check.
             return (getattr(self, 'is_carrying', False) and 
                    getattr(self, 'carrying_item', None) == item_type)
         
@@ -497,9 +497,9 @@ class MASAgent(Agent):
                 self.inventory_item.quantity > 0)
     
     def get_item_quantity(self, item_type):
-        """获取特定物品的数量"""
+        """Return the quantity of a specific item."""
         if not self.enable_inventory:
-            # 传统系统
+            # Legacy system.
             if (getattr(self, 'is_carrying', False) and 
                 getattr(self, 'carrying_item', None) == item_type):
                 return getattr(self, 'item_quantity', 1)
@@ -510,80 +510,80 @@ class MASAgent(Agent):
         return self.inventory_item.quantity
     
     def pick_up_batch(self, items):
-        """批量拾取操作（在单物品类型约束下简化）"""
+        """Pick up items in bulk, simplified by the single-item-type constraint."""
         if not self.enable_inventory:
-            print(f"DEBUG: {self.name} 传统系统不支持批量操作")
+            print(f"DEBUG: {self.name} legacy system does not support bulk operations")
             return {item_type: False for item_type in items}
         
         results = {}
         
-        # 在单物品类型约束下，只能选择一种物品类型进行批量操作
+        # Bulk operations may select only one item type.
         if len(items) > 1:
             current_type = self.get_carrying_item_type()
             if current_type is not None:
-                # 已经携带物品，只能操作相同类型
+                # If already carrying items, operate only on the same type.
                 filtered_items = {k: v for k, v in items.items() if k == current_type}
                 rejected_items = {k: v for k, v in items.items() if k != current_type}
                 
                 for item_type in rejected_items:
                     results[item_type] = False
-                    print(f"DEBUG: {self.name} 拒绝拾取{item_type}，单物品类型约束")
+                    print(f"DEBUG: {self.name} rejected pickup of {item_type}: single-item-type constraint")
                 
                 items = filtered_items
             else:
-                # 没有携带物品，选择第一种类型
+                # If carrying nothing, select the first type.
                 first_item_type = next(iter(items))
                 filtered_items = {first_item_type: items[first_item_type]}
                 rejected_items = {k: v for k, v in items.items() if k != first_item_type}
                 
                 for item_type in rejected_items:
                     results[item_type] = False
-                    print(f"DEBUG: {self.name} 拒绝拾取{item_type}，单物品类型约束，选择了{first_item_type}")
+                    print(f"DEBUG: {self.name} rejected pickup of {item_type}: single-item-type constraint; selected {first_item_type}")
                 
                 items = filtered_items
         
-        # 执行单一类型的批量拾取
+        # Perform bulk pickup for a single type.
         for item_type, quantity in items.items():
             success = self.add_to_inventory(item_type, quantity)
             results[item_type] = success
             if not success:
-                print(f"DEBUG: {self.name} 批量拾取{item_type}x{quantity}失败")
-                break  # 一旦失败就停止
+                print(f"DEBUG: {self.name} bulk pickup of {item_type}x{quantity} failed")
+                break  # Stop at the first failure.
         
-        print(f"DEBUG: {self.name} 批量拾取结果: {results}")
+        print(f"DEBUG: {self.name} bulk pickup results: {results}")
         return results
     
     def put_down_batch(self, items):
-        """批量放下操作（在单物品类型约束下简化）"""
+        """Put down items in bulk, simplified by the single-item-type constraint."""
         if not self.enable_inventory:
-            print(f"DEBUG: {self.name} 传统系统不支持批量操作")
+            print(f"DEBUG: {self.name} legacy system does not support bulk operations")
             return {item_type: False for item_type in items}
         
         results = {}
         
-        # 在单物品类型约束下，只能放下当前携带的物品类型
+        # Only the currently carried item type may be put down.
         current_type = self.get_carrying_item_type()
         if current_type is None:
-            print(f"DEBUG: {self.name} 没有携带物品，无法放下")
+            print(f"DEBUG: {self.name} carries no items; cannot put down anything")
             return {item_type: False for item_type in items}
         
-        # 过滤出可以放下的物品类型
+        # Filter item types that can be put down.
         valid_items = {k: v for k, v in items.items() if k == current_type}
         invalid_items = {k: v for k, v in items.items() if k != current_type}
         
         for item_type in invalid_items:
             results[item_type] = False
-            print(f"DEBUG: {self.name} 拒绝放下{item_type}，当前只携带{current_type}")
+            print(f"DEBUG: {self.name} rejected putting down {item_type}: currently carrying only {current_type}")
         
-        # 执行放下操作
+        # Perform the put-down operation.
         for item_type, quantity in valid_items.items():
             success = self.remove_from_inventory(item_type, quantity)
             results[item_type] = success
             if not success:
-                print(f"DEBUG: {self.name} 批量放下{item_type}x{quantity}失败")
-                break  # 一旦失败就停止
+                print(f"DEBUG: {self.name} bulk put-down of {item_type}x{quantity} failed")
+                break  # Stop at the first failure.
         
-        print(f"DEBUG: {self.name} 批量放下结果: {results}")
+        print(f"DEBUG: {self.name} bulk put-down results: {results}")
         return results
 
     async def decision(self, obs):
@@ -610,17 +610,17 @@ class MASAgent(Agent):
         name = obs.get('name', self.name)
         pos = obs.get('position', None)
         x, y = pos['x'], pos['y']
-        # 仅在视野记忆窗口>0时记录视野快照（历史）
+        # Record historical view snapshots only when the view memory window is positive.
         if self.view_memory > 0:
             try:
                 self.views.append(view2str(view.copy(), (y, x), {'map_width': obs.get('map_width'), 'map_height': obs.get('map_height')}))
             except Exception:
                 self.views.append(view2str(view, (y, x), {'map_width': obs.get('map_width'), 'map_height': obs.get('map_height')}))
 
-        # 视野展示（两种模式：结构化 or 网格）
+        # View display: structured or grid mode.
         view_str = None
         structured_view_block = None
-        # 无论哪种模式，都保留“当前步”的网格视图，避免模型迷失方向
+        # Always retain the current-step grid view to keep the model oriented.
         try:
             current_view_grid = view2str(view.copy(), (y, x), {'map_width': obs.get('map_width'), 'map_height': obs.get('map_height')})
         except Exception:
@@ -638,22 +638,22 @@ class MASAgent(Agent):
                         rem = info.get('remaining_capacity')
                         items_list = info.get('items', []) or []
                         item_count = info.get('item_count', 0)
-                        # 仅记录确实有物品的格子，覆盖 resource/table/forest/grass/empty
+                        # Record only cells containing items, covering resource/table/forest/grass/empty.
                         if (item_count and item_count > 0) or (items_list and len(items_list) > 0):
                             items_str = ','.join([f"{it.get('type')}:{it.get('quantity')}" for it in items_list])
                             entries.append(f"- {terrain}@{pos_xy}: remaining={rem}; items={items_str}")
                             collected += 1
                     except Exception:
-                        print(f"WARNING: gen_prompt 结构化视野条目组装异常: {e}")
-                print(f"DEBUG: gen_prompt 结构化视野本轮收集条目: {collected}")
+                        print(f"WARNING: gen_prompt failed to assemble structured view entries: {e}")
+                print(f"DEBUG: gen_prompt structured view entries collected this round: {collected}")
                 if len(entries) > self.view_memory_max_lines:
-                    print(f"DEBUG: gen_prompt 结构化视野截断: {len(entries)} -> {self.view_memory_max_lines}")
+                    print(f"DEBUG: gen_prompt truncating structured view: {len(entries)} -> {self.view_memory_max_lines}")
                     entries = entries[:self.view_memory_max_lines]
                 try:
                     self.view_struct_mem.append(entries)
                 except Exception as e:
-                    print(f"WARNING: gen_prompt 结构化视野记忆追加失败: {e}")
-                # 展示块
+                    print(f"WARNING: gen_prompt failed to append structured view memory: {e}")
+                # Display block.
                 structured_lines = []
                 steps = list(self.view_struct_mem)[-self.view_memory_k:][::-1]
                 for idx, ents in enumerate(steps):
@@ -671,7 +671,7 @@ class MASAgent(Agent):
                         )
                     )
         except Exception as e:
-            print(f"WARNING: gen_prompt 视野展示构建异常: {e}")
+            print(f"WARNING: gen_prompt failed to build view display: {e}")
         # print(view_str)
 
         # Construct the history string
@@ -682,11 +682,11 @@ class MASAgent(Agent):
                 # history_str += f", Message: \"{entry['message']}\""
             # history_str += "\n"
 
-        # Construct the received messages string（包含发送者）
+        # Construct the received messages string, including senders.
         messages_str = ""
         if msgs:
             try:
-                print(f"DEBUG: gen_prompt - {self.name} 收到消息条数: {len(msgs)}")
+                print(f"DEBUG: gen_prompt - {self.name} received message count: {len(msgs)}")
             except Exception:
                 pass
             message_formatter = None
@@ -706,7 +706,7 @@ class MASAgent(Agent):
 
         task_desc = task.desc()
 
-        # 组装任务观测：去除与携带状态重复的字段
+        # Assemble task observations without fields duplicating carrying state.
         task_obs = task.task_obs(self)
         filtered_items = []
         for k, v in task_obs.items():
@@ -715,7 +715,7 @@ class MASAgent(Agent):
             filtered_items.append(f"{k}: {v}")
         task_obs_str = '\n'.join(filtered_items)
         
-        # 简化版：仅展示可见table的位置与剩余容量
+        # Simplified display: visible table positions and remaining capacities only.
         try:
             tables_info = obs.get('tables_info', []) or []
             if tables_info:
@@ -726,7 +726,7 @@ class MASAgent(Agent):
                     line = f"- table at {pos}: remaining_capacity={rem}"
                     rb = t.get('remaining_by_type') or {}
                     if rb:
-                        # 紧凑展示各类型剩余
+                        # Compact display of remaining capacity by type.
                         parts = []
                         for k in ('wood', 'sand', 'stone'):
                             if k in rb:
@@ -738,7 +738,7 @@ class MASAgent(Agent):
         except Exception:
             pass
 
-        # 新增：将当前视野中的资源（非桌面）也汇总到 Your current observation 下方
+        # Summarize visible resources outside tables under Your current observation.
         try:
             cap_info = obs.get('capacity_info', {}) or {}
             res_details = cap_info.get('_resource_details', {}) or {}
@@ -749,7 +749,7 @@ class MASAgent(Agent):
                 items_list = info.get('items', []) or []
                 if not items_list:
                     continue
-                # 仅统计非桌面位置的资源，桌面已在 Tables in view 中体现容量
+                # Count only resources outside tables; Tables in view already reports table capacities.
                 if str(terrain) == 'table':
                     continue
                 for it in items_list:
@@ -761,9 +761,9 @@ class MASAgent(Agent):
             if res_lines:
                 task_obs_str += "\nResources in view (nearby, not necessarily at your current tile):\n" + "\n".join(sorted(res_lines))
         except Exception as e:
-            print(f"WARNING: gen_prompt 资源汇总(Your current observation)异常: {e}")
+            print(f"WARNING: gen_prompt resource summary (Your current observation) failed: {e}")
         
-        # 新增：物品携带情况（更贴切的标题与语义）
+        # Carried items, with a more appropriate title and wording.
         if self.enable_inventory:
             inventory_info = f'\nYour Item Carrying Status:\n'
             inventory_info += f'- Current inventory: {self.get_inventory_display()}\n'
@@ -775,7 +775,7 @@ class MASAgent(Agent):
             else:
                 inventory_info += f'- Single-item constraint: Any item type can be picked up\n'
             task_obs_str += inventory_info
-        # 新增：展示个人贡献（用于日志可视化；非上帝视角）
+        # Display individual contribution for log visualization, without omniscient information.
         try:
             contrib = obs.get('my_contribution') or {}
             c_stone = int(contrib.get('stone', 0) or 0)
@@ -787,7 +787,7 @@ class MASAgent(Agent):
             )
         except Exception:
             pass
-        # 展示我当前宣告的目标（如有）
+        # Display the currently announced goal, if any.
         try:
             if getattr(self, 'last_goal', None) is not None:
                 gy, gx = int(self.last_goal[1]), int(self.last_goal[0])
@@ -795,7 +795,7 @@ class MASAgent(Agent):
         except Exception:
             pass
 
-        # 新增：无论是否启用库存系统，都明确给出当前位置与方格信息
+        # Always show the current position and cell, regardless of the inventory setting.
         try:
             tile_items = obs.get('tile_items_counts', {}) or {}
             tile_free = obs.get('tile_placeable_free_capacity', 0)
@@ -812,7 +812,7 @@ class MASAgent(Agent):
             lines_ci.append(f"- Tile terrain: {tile_type}")
             lines_ci.append(f"- Items at your current tile: {items_str}")
             lines_ci.append(f"- Placeable capacity at your current tile: {tile_free}")
-            # 若是table并且存在 per-type 剩余，追加详细信息
+            # Append per-type remaining capacity when the cell is a table and details exist.
             try:
                 if str(tile_type) == 'table' and isinstance(tile_rb, dict) and tile_rb:
                     parts = []
@@ -825,10 +825,10 @@ class MASAgent(Agent):
                 pass
             task_obs_str += "\n" + "\n".join(lines_ci)
         except Exception as e:
-            # 若异常，不影响主要提示
-            print(f"WARNING: gen_prompt 组装当前位置与方格信息异常: {e}")
+            # Errors here must not disrupt the main prompt.
+            print(f"WARNING: gen_prompt failed to assemble current position and cell information: {e}")
 
-        # 新增：选择性提供 KB 中最近的 items/tables（欧氏距离）
+        # Optionally provide the nearest KB items/tables by Euclidean distance.
         try:
             near_tabs = obs.get('kb_nearest_tables') or []
             near_items = obs.get('kb_nearest_items') or []
@@ -856,15 +856,15 @@ class MASAgent(Agent):
                         sel_lines.append(f"  • items@({p.get('x')},{p.get('y')}): {items_s}, dist={round(e.get('distance'),2)}")
                 task_obs_str += "\n" + "\n".join(sel_lines) + "\n"
         except Exception as e:
-            print(f"WARNING: gen_prompt 组装KB最近提示异常: {e}")
+            print(f"WARNING: gen_prompt failed to assemble nearest-KB hints: {e}")
         
-        # 通信候选仅在消息阶段使用：不在动作决策提示中展示通信范围内的智能体
+        # Communication candidates appear only during messaging, not in action decision prompts.
 
         # Construct the complete prompt
         explicit_interaction = bool(obs.get('explicit_interaction', False))
         last_feedback = obs.get('last_action_feedback')
 
-        # 规则文本
+        # Rule text.
         if explicit_interaction:
             rules_text = (
                 "\n🎯 Explicit Interaction Rules:\n"
@@ -928,7 +928,7 @@ class MASAgent(Agent):
             "- Coordinates: x increases left→right; y increases bottom→top.\n"
             "- Direction check: from (x,y) to target (tx,ty), use UP if ty>y, DOWN if ty<y, RIGHT if tx>x, LEFT if tx<x.\n"
             "- In the grid, 'Y' marks your own position (you).\n"
-            "- In the grid, 'a' denotes other agents (中文: a 代表其他的智能体).\n"
+            "- In the grid, 'a' denotes other agents.\n"
         )
 
         # Dynamic info
@@ -953,7 +953,7 @@ class MASAgent(Agent):
             self.mechanisms.memory.observe(action_ctx)
             memory_ctx = self.mechanisms.memory.build_action_context(action_ctx)
         except Exception as e:
-            print(f"WARNING: gen_prompt memory mechanism 异常: {e}")
+            print(f"WARNING: gen_prompt memory mechanism error: {e}")
             memory_ctx = MemoryContext()
 
         if memory_ctx.prompt_sections:
@@ -993,7 +993,7 @@ class MASAgent(Agent):
                     if sections:
                         parts.append(''.join(sections))
         except Exception as e:
-            print(f"WARNING: gen_prompt 记忆提示拼接异常: {e}")
+            print(f"WARNING: gen_prompt failed to concatenate memory prompts: {e}")
 
         parts.append(
             "### Final Action Check\n"
@@ -1072,7 +1072,7 @@ class MASAgent(Agent):
                 prompt_sections.append("Visible Resources Summary (nearby, not necessarily at your current tile):\n" + ("\n".join(sorted(res_lines)) + "\n" if res_lines else "(none)\n"))
                 prompt_sections.append("Visible Tables Summary (nearby, not necessarily at your current tile):\n" + ("\n".join(sorted(tbl_lines)) + "\n" if tbl_lines else "(none)\n"))
             except Exception as e:
-                print(f"WARNING: message memory 可视资源/工作台摘要异常: {e}")
+                print(f"WARNING: message memory visible resource/table summary failed: {e}")
             try:
                 self._kb_update_from_view(obs, round_num)
                 if mechanism.enable_message_memory:
@@ -1084,7 +1084,7 @@ class MASAgent(Agent):
                 if kb_section:
                     memory_sections.append(kb_section)
             except Exception as e:
-                print(f"WARNING: message memory 合并KB异常: {e}")
+                print(f"WARNING: message memory KB merge failed: {e}")
         else:
             try:
                 cap_info = obs.get('capacity_info', {}) or {}
@@ -1110,7 +1110,7 @@ class MASAgent(Agent):
                     prompt_sections.append("Visible Resources Summary (nearby, not necessarily at your current tile):\n" + ("\n".join(sorted(res_lines)) + "\n" if res_lines else "(none)\n"))
                     prompt_sections.append("Visible Tables Summary (nearby, not necessarily at your current tile):\n" + ("\n".join(sorted(tbl_lines)) + "\n" if tbl_lines else "(none)\n"))
             except Exception as e:
-                print(f"WARNING: message memory 简视野摘要异常: {e}")
+                print(f"WARNING: message memory compact view summary failed: {e}")
             try:
                 if mechanism.enable_message_memory:
                     parsed_entries = self._kb_parse_messages(obs.get('messages'), msgs, round_num)
@@ -1121,7 +1121,7 @@ class MASAgent(Agent):
                     if kb_section:
                         memory_sections.append(kb_section)
             except Exception as e:
-                print(f"WARNING: message memory 仅消息记忆展示异常: {e}")
+                print(f"WARNING: message-only memory display failed: {e}")
 
         if mechanism.enable_structured_view_memory:
             memory_hints.append("- Use memory (items & tables) shown below to augment limited current view.")
@@ -1238,21 +1238,21 @@ class MASAgent(Agent):
             # items
             has_items_field = ('items' in patch)
             new_items = patch.get('items') or {}
-            # 若当前位置为table（或补丁将其标记为table），不在KB中保留items
+            # Do not retain KB items at positions that are tables or are marked as tables by the patch.
             try:
                 terrain_now = cur.get('terrain_type') or new_terrain
             except Exception:
                 terrain_now = cur.get('terrain_type')
             if str(terrain_now).lower() == 'table':
-                # 忽略任何 items 写入；如来自视野/环境则清空旧items
+                # Ignore item writes; clear old items for view/environment sources.
                 if (is_viewlike or has_items_field) and cur.get('items'):
                     cur['items'] = {}
                     changed = True
                     print(f"DEBUG: [KB][CLEAR] items at table pos=({x},{y}) -> {{}} (src={src})")
                 new_items = {}
-                has_items_field = True  # 触发清空逻辑
+                has_items_field = True  # Trigger clearing.
             if has_items_field and not new_items and is_viewlike:
-                # 显式清空：视野/环境来源报告为“无物品”，应当清理旧items，避免残留旧记忆
+                # Explicitly clear old items when view/environment reports none, avoiding stale memory.
                 if cur.get('items'):
                     cur['items'] = {}
                     changed = True
@@ -1309,7 +1309,7 @@ class MASAgent(Agent):
                                 print(f"DEBUG: [KB][MERGE] rem_by_type pos=({x},{y}) -> {cur_rb} (src={src})")
                 except Exception:
                     pass
-            # prune non-positive items (0或负数都视为不存在)
+            # Prune non-positive items: zero or negative quantities mean absent.
             try:
                 if cur.get('items'):
                     pruned = {k: int(v) for k, v in cur['items'].items() if int(v) > 0}
@@ -1362,7 +1362,7 @@ class MASAgent(Agent):
                     t = it.get('type'); q = int(it.get('quantity', 0) or 0)
                     if t and q > 0:
                         items_dict[t] = items_dict.get(t, 0) + q
-                # 关键：不在KB中记录 table 上的 items（只保留其剩余容量 rem）
+                # Do not record items on tables in the KB; retain only remaining capacity (rem).
                 try:
                     if str(terrain).lower() == 'table':
                         items_dict = {}
@@ -1371,34 +1371,34 @@ class MASAgent(Agent):
                 if isinstance(pos_xy, (list, tuple)) and len(pos_xy) == 2:
                     patch = {
                         'terrain_type': terrain,
-                        # 关键：即使items_dict为空（视野内确实无物品），也携带空items字段，触发清空旧记忆
+                        # Include an empty items field when nothing is visible, triggering removal of stale memory.
                         'items': items_dict,
                         'remaining_capacity': int(rem) if rem is not None else None
                     }
                     self._kb_merge_entry((int(pos_xy[0]), int(pos_xy[1])), patch, 'view', round_num)
                     added += 1
             except Exception as e:
-                print(f"WARNING: [KB][VIEW] 条目异常: {e}")
-        # tables_info：即使无物品也记录剩余容量
+                print(f"WARNING: [KB][VIEW] Entry error: {e}")
+        # tables_info: record remaining capacity even when there are no items.
         tabs = obs.get('tables_info') or []
         for t in tabs:
             try:
                 p = t.get('position'); rem = int(t.get('remaining_capacity', 0) or 0)
                 if p and len(p) == 2:
                     patch = {'terrain_type': 'table', 'remaining_capacity': rem}
-                    # 附加按类型剩余（仅当存在时）
+                    # Attach remaining capacity by type when available.
                     try:
                         rb = t.get('remaining_by_type') or {}
                         if isinstance(rb, dict) and rb:
-                            # 仅写正整数
+                            # Write positive integers only.
                             patch['remaining_by_type'] = {str(k): int(v) for k, v in rb.items() if v is not None}
                     except Exception:
                         pass
-                    # 包括0在内都要写入，以免KB里保留旧的正值
+                    # Include zero to replace stale positive values in the KB.
                     self._kb_merge_entry((int(p[0]), int(p[1])), patch, 'view', round_num)
                     added += 1
             except Exception as e:
-                print(f"WARNING: [KB][VIEW][TABLE] 条目异常: {e}")
+                print(f"WARNING: [KB][VIEW][TABLE] Entry error: {e}")
         print(f"DEBUG: [KB][VIEW] round={round_num} merged={added}")
 
     def _kb_parse_messages(self, obs_messages, msgs_dict, round_num):
@@ -1872,7 +1872,7 @@ class MASAgent(Agent):
             if expired:
                 print(f"DEBUG: [KB][PRUNE_TTL] removed={len(expired)} ttl={ttl} round={round_num}")
         except Exception as e:
-            print(f"WARNING: [KB] TTL裁剪异常: {e}")
+            print(f"WARNING: [KB] TTL pruning error: {e}")
 
     def _kb_format_memory_section(self, obs):
         """Format unified KB into a memory section text that complements current view."""
@@ -1890,7 +1890,7 @@ class MASAgent(Agent):
                 if p and len(p) == 2:
                     current_visible.add((int(p[0]), int(p[1])))
         except Exception as e:
-            print(f"WARNING: [KB] 可视位置计算异常: {e}")
+            print(f"WARNING: [KB] Visible-position calculation error: {e}")
 
         # build eligible entries: not in current visible, sorted by last_updated desc
         items = []
@@ -1901,7 +1901,7 @@ class MASAgent(Agent):
                 items.append(((x, y), rec))
             items.sort(key=lambda pr: int(pr[1].get('last_updated_round', pr[1].get('last_seen_round', 0)) or 0), reverse=True)
         except Exception as e:
-            print(f"WARNING: [KB] 展示排序异常: {e}")
+            print(f"WARNING: [KB] Display sorting error: {e}")
 
         # truncate to max lines
         max_lines = int(getattr(self, 'kb_memory_max_entries', self.structured_memory_max_entries) or 0)
@@ -2029,8 +2029,8 @@ class MASAgent(Agent):
             full_msg = str(record.get('message', ''))
             return f"{prefix}{round_str}: {full_msg}"
         except Exception as e:
-            print(f"WARNING: _format_message_memory_entry 异常: {e}")
-            # 回退：尽可能输出完整消息文本
+            print(f"WARNING: _format_message_memory_entry error: {e}")
+            # Fallback: output the complete message text where possible.
             try:
                 full_msg = str(record.get('message', ''))
             except Exception:
@@ -2038,7 +2038,7 @@ class MASAgent(Agent):
             return f"- {direction}: {full_msg}"
     
     def _format_communication_agents_info(self, agents_info):
-        """格式化通信范围内Agent位置信息"""
+        """Format agent positions within communication range."""
         if not agents_info:
             return "None"
         
@@ -2046,18 +2046,18 @@ class MASAgent(Agent):
         for agent_name, agent_data in agents_info.items():
             pos = agent_data['position']
             
-            # 根据是否在观测范围内决定显示信息
+            # Choose displayed information according to visibility.
             if agent_data.get('in_view_range', False):
-                # 观测距离内：显示完整信息
+                # Within observation range: show full information.
                 resource = agent_data['carrying_resource']
                 symbol = agent_data['symbol']
                 resource_str = f" (carrying {resource})" if resource else " (no resource)"
                 info_lines.append(f"- {agent_name}: position ({pos['x']}, {pos['y']}), symbol {symbol}{resource_str} [visible]")
             else:
-                # 通信距离内：只显示位置信息
+                # Within communication range only: show position only.
                 info_lines.append(f"- {agent_name}: position ({pos['x']}, {pos['y']}) [communication only]")
         
-        print(f"DEBUG: _format_communication_agents_info - 格式化了{len(info_lines)}个Agent的信息")
+        print(f"DEBUG: _format_communication_agents_info - formatted information for {len(info_lines)} agents")
         return '\n'.join(info_lines)
     
     def to_action(self, response):
@@ -2078,52 +2078,52 @@ class MASAgent(Agent):
         for pattern in action_patterns:
             if pattern in response:
                 action_part = response.split(pattern, 1)[1].split("\n", 1)[0].strip()
-                print(f"DEBUG: to_action - 解析的动作部分: '{action_part}'")
-                print(f"DEBUG: to_action - 有效动作列表: {self.valid_actions}")
+                print(f"DEBUG: to_action - parsed action portion: '{action_part}'")
+                print(f"DEBUG: to_action - valid actions: {self.valid_actions}")
                 
-                # 🎯 增强的动作解析：支持更多格式
-                # 清理动作字符串（移除标点符号和额外空格）
+                # Enhanced action parsing supports additional formats.
+                # Clean the action string by removing punctuation and extra spaces.
                 cleaned_action = action_part.upper().strip('.,!?;')
                 
                 action_tokens = cleaned_action.replace(',', ' ').split()
 
-                # 使用精确匹配而不是部分匹配
+                # Prefer exact matching over partial matching.
                 if cleaned_action in self.valid_actions:
                     action = cleaned_action
-                    print(f"DEBUG: to_action - 精确匹配到动作: {action}")
+                    print(f"DEBUG: to_action - exact action match: {action}")
                 elif action_part in self.valid_actions:
                     action = action_part
-                    print(f"DEBUG: to_action - 原始匹配到动作: {action}")
+                    print(f"DEBUG: to_action - original action match: {action}")
                 elif action_tokens and action_tokens[0] in self.valid_actions:
                     action = action_tokens[0]
-                    print(f"DEBUG: to_action - 首词匹配到动作: {action} (从 '{action_part}')")
+                    print(f"DEBUG: to_action - first-word action match: {action} (from '{action_part}')")
                 else:
-                    # 如果没有精确匹配，尝试部分匹配（向后兼容）
+                    # If exact matching fails, try partial matching for backward compatibility.
                     for valid_action in sorted(self.valid_actions, key=len, reverse=True):
                         if valid_action in action_part.upper():
                             action = valid_action
-                            print(f"DEBUG: to_action - 部分匹配到动作: {action} (从 '{action_part}')")
+                            print(f"DEBUG: to_action - partial action match: {action} (from '{action_part}')")
                             break
                     
-                    # 如果仍然没有匹配，记录错误信息
+                    # Log an error if no match is found.
                     if action is None:
-                        print(f"WARNING: to_action - 无法解析动作: '{action_part}', 原始响应: {response[:100]}...")
+                        print(f"WARNING: to_action - cannot parse action: '{action_part}', original response: {response[:100]}...")
                 
-                # 🎯 新增：增强库存系统的动作前置检查
+                # Pre-action checks for enhanced inventory.
                 if action in ['PICK_UP', 'PUT_DOWN'] and self.enable_inventory:
-                    print(f"DEBUG: to_action - 增强库存系统动作检查: {action}")
-                    print(f"DEBUG: to_action - 当前库存状态: {self.get_inventory_display()}")
+                    print(f"DEBUG: to_action - enhanced inventory action check: {action}")
+                    print(f"DEBUG: to_action - current inventory: {self.get_inventory_display()}")
                     
                     if action == 'PICK_UP':
                         remaining_capacity = self.get_remaining_capacity()
                         if remaining_capacity <= 0:
-                            print(f"WARNING: to_action - PICK_UP动作但容量已满")
+                            print(f"WARNING: to_action - PICK_UP requested but inventory is full")
                     elif action == 'PUT_DOWN':
                         if self.get_total_carrying() == 0:
-                            print(f"WARNING: to_action - PUT_DOWN动作但没有携带物品")
+                            print(f"WARNING: to_action - PUT_DOWN requested but no items are carried")
                 break
         
-        # Try to match the message（动作阶段解析到也会被忽略，仅做调试提示）
+        # Match messages for debugging only; ignore them in the action phase.
         msg_patterns = ["MSG:", "Msg:", "msg:"]
         for pattern in msg_patterns:
             if pattern in response:
@@ -2134,9 +2134,9 @@ class MASAgent(Agent):
                     message = msg_part.strip()
                 if len(message) > 120:
                     message = message[:120] + "..."
-                print(f"DEBUG: to_action - [IGNORED] 在动作阶段检测到MSG，将被忽略: '{message}'")
+                print(f"DEBUG: to_action - [IGNORED] MSG detected in action phase: '{message}'")
 
-        # New: Try to parse recipients list (TO: ...)（动作阶段忽略）
+        # Parse recipients (TO: ...) for debugging only; ignore them in the action phase.
         recipients = None
         to_patterns = ["TO:", "To:", "to:"]
         for pattern in to_patterns:
@@ -2145,10 +2145,10 @@ class MASAgent(Agent):
                 if "\n" in to_part:
                     to_part = to_part.split("\n", 1)[0]
                 to_part = to_part.strip()
-                print(f"DEBUG: to_action - [IGNORED] 在动作阶段检测到TO，将被忽略: '{to_part}'")
+                print(f"DEBUG: to_action - [IGNORED] TO detected in action phase: '{to_part}'")
                 break
         
-        # 解析显式交互参数（QTY/TYPE），仅当动作为 PICK_UP/PUT_DOWN 时生效
+        # Parse explicit QTY/TYPE parameters for PICK_UP/PUT_DOWN only.
         interaction_qty = None
         interaction_type = None
         try:
@@ -2160,10 +2160,10 @@ class MASAgent(Agent):
                         try:
                             interaction_qty = int(val)
                         except Exception:
-                            print(f"WARNING: to_action - QTY 非法: '{val}'")
+                            print(f"WARNING: to_action - invalid QTY: '{val}'")
                     elif L.lower().startswith('type:'):
                         interaction_type = L.split(':', 1)[1].strip().lower()
-                # 紧凑写法：ACTION: PICK_UP 3 wood / ACTION: PUT_DOWN 2
+                # Compact syntax: ACTION: PICK_UP 3 wood / ACTION: PUT_DOWN 2.
                 if interaction_qty is None:
                     try:
                         action_line = None
@@ -2181,9 +2181,9 @@ class MASAgent(Agent):
                                 if mtyp:
                                     interaction_type = mtyp.group(1).lower()
                     except Exception as e:
-                        print(f"WARNING: to_action - 紧凑写法解析异常: {e}")
+                        print(f"WARNING: to_action - compact syntax parsing error: {e}")
         except Exception as e:
-            print(f"WARNING: to_action - QTY/TYPE 解析异常: {e}")
+            print(f"WARNING: to_action - QTY/TYPE parsing error: {e}")
 
         # Update the history
         self.history.append({
@@ -2205,26 +2205,26 @@ class MASAgent(Agent):
                 if action == 'PICK_UP':
                     result['interaction_type'] = interaction_type
 
-        # 严格P2P：动作阶段不输出消息与收件人
+        # Strict P2P: do not emit messages or recipients during the action phase.
         if message:
-            print(f"DEBUG: to_action - [IGNORED] 动作阶段存在MSG，已忽略")
+            print(f"DEBUG: to_action - [IGNORED] MSG present in action phase")
         if recipients is not None:
-            print(f"DEBUG: to_action - [IGNORED] 动作阶段存在TO，已忽略")
+            print(f"DEBUG: to_action - [IGNORED] TO present in action phase")
         
-        # 🎯 新增：输出agent状态信息用于调试
+        # Output agent state for debugging.
         action_str = action if action else "NONE"
-        print(f'DEBUG: [AGENT_ACTION] {self.name} 动作: {action_str:<10} (消息在update前的P2P阶段单独处理，并与action共享同轮obs)')
+        print(f'DEBUG: [AGENT_ACTION] {self.name} action: {action_str:<10} (messages are handled separately in the P2P phase before update, sharing the same round observation)')
         
         # Record the API call time (the actual value will be set in the environment)
         result['api_call_time'] = 0
         return result
 
-    # === 新增：严格点对点消息阶段的决策接口（同步） ===
+    # === Synchronous decision interface for strict P2P messaging ===
     def decide_p2p_for_target(self, obs, target_name):
         """
-        逐目标决定是否发送点对点消息（同步）。
-        默认实现：如果大脑提供了 decide_p2p_for_target(self_name, target_name, obs)，则转发；否则不发送。
-        返回: (send_bool, message_str)
+        Decide synchronously whether to send a P2P message to each target.
+        Default: delegate to brain.decide_p2p_for_target(self_name, target_name, obs) if available; otherwise do not send.
+        Return: (send_bool, message_str).
         """
         try:
             if hasattr(self.brain, 'decide_p2p_for_target'):
@@ -2232,15 +2232,15 @@ class MASAgent(Agent):
                 print(f"DEBUG: [P2P_MSG] Agent {self.name} decide_p2p_for_target->{target_name}: send={send}, msg='{str(msg)[:60] if msg else ''}'")
                 return bool(send), (msg if isinstance(msg, str) else "")
             else:
-                print(f"DEBUG: [P2P_MSG] Agent {self.name} 的大脑未实现 decide_p2p_for_target，默认不发送 -> {target_name}")
+                print(f"DEBUG: [P2P_MSG] Agent {self.name} brain has no decide_p2p_for_target; defaulting to no message -> {target_name}")
                 return False, ""
         except Exception as e:
-            print(f"DEBUG: [P2P_MSG] Agent {self.name} decide_p2p_for_target 异常: {e}")
+            print(f"DEBUG: [P2P_MSG] Agent {self.name} decide_p2p_for_target error: {e}")
             return False, ""
 
-    # 新增：构造消息阶段的prompt（逐目标）
+    # Build a per-target message-phase prompt.
     def build_message_prompt(self, obs, target_name):
-        """为消息阶段构造轻量 prompt（针对单个目标）。不暴露目标精确位置。"""
+        """Build a lightweight prompt for one message target without exposing its exact position."""
         round_num = obs.get('round', 0)
         pos = obs.get('position', {})
         x, y = pos.get('x'), pos.get('y')
@@ -2270,7 +2270,7 @@ class MASAgent(Agent):
         print(f"DEBUG: [MSG_PROMPT] {self.name} -> {target_name}: {prompt[:200]}...")
         return prompt
 
-    # 新增：单轮单发消息模式的构造
+    # Build the one-message-per-round prompt.
     def build_single_message_prompt(self, obs, candidates, mode: str = 'basic', route_only: bool = False, memory_facts=None):
         """Build single-message-per-round prompt.
 
@@ -2419,7 +2419,7 @@ class MASAgent(Agent):
             "TO: <one of the candidates or none>",
             "MSG: <your message text>",
         ]
-        # 可选：显式禁止紧凑标记格式（如 R:/T:/@(x,y)/qty=/Q=/C=），以鼓励自然语言
+        # Optionally prohibit compact markers (R:/T:/@(x,y)/qty=/Q=/C=) to encourage natural language.
         try:
             import os
             if str(os.getenv('DISALLOW_COMPACT_FORMAT', '0')).strip().lower() in ('1','true','yes','on'):
@@ -2464,7 +2464,7 @@ class MASAgent(Agent):
         question_markers = (
             'where', 'what', 'which', 'who', 'when', 'how',
             'need', 'can you', 'could you', 'do you know', 'tell me',
-            '有没有', '在哪', '哪里', '多少', '需要'
+            'is there'
         )
         return any(marker in text for marker in question_markers)
 
@@ -2472,13 +2472,13 @@ class MASAgent(Agent):
         low = str(text or '').strip().lower()
         if not low:
             return None
-        if any(token in low for token in ('table', 'capacity', 'remaining capacity', '工作台', '桌子')):
+        if any(token in low for token in ('table', 'capacity', 'remaining capacity', 'workbench', 'desk')):
             return 'table'
-        if any(token in low for token in ('wood', 'sand', 'stone', 'resource', '资源', '木头', '石头', '沙子')):
+        if any(token in low for token in ('wood', 'sand', 'stone', 'resource')):
             return 'resource'
-        if any(token in low for token in ('goal', 'plan', 'move', 'heading', '目标', '计划', '去往')):
+        if any(token in low for token in ('goal', 'plan', 'move', 'heading', 'target', 'going to')):
             return 'goal'
-        if any(token in low for token in ('status', 'carrying', 'inventory', '贡献', '携带', '状态')):
+        if any(token in low for token in ('status', 'carrying', 'inventory', 'contribution', 'carried', 'state')):
             return 'status'
         if self._looks_like_question(low):
             return 'reply'
@@ -2589,7 +2589,7 @@ class MASAgent(Agent):
     def _protocol_v2_has_request_clause(self, text: str) -> bool:
         low = str(text or "").strip().lower()
         markers = (
-            "can you", "could you", "please", "help", "确认", "帮我", "请", "check", "confirm",
+            "can you", "could you", "please", "help", "verify", "help me", "kindly", "check", "confirm",
         )
         return any(marker in low for marker in markers)
 
@@ -2597,7 +2597,7 @@ class MASAgent(Agent):
         low = str(text or "").strip().lower()
         markers = (
             "if you're closer", "if you are closer", "coordinate", "split", "cover", "search",
-            "worth coordinating", "let's", "lets", "together", "协作", "配合",
+            "worth coordinating", "let's", "lets", "together", "collaborate", "cooperate",
         )
         return any(marker in low for marker in markers)
 
@@ -2809,7 +2809,7 @@ class MASAgent(Agent):
 
         return trimmed, True
 
-    # 协议V2：统一语义协议头 + 一句自然语言消息
+    # Protocol V2: unified semantic header plus one natural-language sentence.
     def protocol_v2_message_for_target(self, obs, target_name, **kwargs):
         """Generate deterministic protocol-v2 semantic header content."""
         try:
@@ -2950,7 +2950,7 @@ class MASAgent(Agent):
                             best = (d, (ky, kx))
             return f"{best[1][0]},{best[1][1]}" if best else 'unknown'
         except Exception as e:
-            print(f"WARNING: [PROTO_V2] 选取目标桌子异常: {e}")
+            print(f"WARNING: [PROTO_V2] Target table selection error: {e}")
             return 'unknown'
 
 

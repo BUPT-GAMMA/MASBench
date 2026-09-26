@@ -68,7 +68,7 @@ resolve_python_bin() {
             command -v "$requested_bin"
             return 0
         fi
-        echo "❌ 错误: PYTHON_BIN='$requested_bin' 不存在或不可执行。" >&2
+        echo "❌ Error: PYTHON_BIN='$requested_bin' does not exist or is not executable." >&2
         return 1
     fi
 
@@ -112,13 +112,13 @@ if [[ -n "$CONDA_ENV_TO_USE" ]]; then
 fi
 
 if ! PY_BIN="$(resolve_python_bin "$CONDA_ENV_TO_USE")"; then
-    echo "❌ 错误: 未找到可用的 Python 解释器。" >&2
+    echo "❌ Error: No usable Python interpreter found." >&2
     exit 127
 fi
 
 if [ "$#" -ne 3 ]; then
-    echo "❌ 错误: 参数不足"
-    echo "用法: $0 <map_path> <provider> <model>"
+    echo "❌ Error: Not enough arguments"
+    echo "Usage: $0 <map_path> <provider> <model>"
     exit 1
 fi
 
@@ -141,10 +141,10 @@ unset SINGLE_MESSAGE_PER_ROUND SINGLE_MESSAGE_PROMPT_MODE RING_MODE
 unset PROTOCOL_V2_ENABLED PROTOCOL_V2_AUTO PROTO_V2_FREE_ENABLE
 
 echo "================================================="
-echo "🚀 启动 stable_fair 评估: map_${MAP_NAME}_${MODEL}"
-echo "🗺️  地   图: $CUSTOM_MAP_PATH"
-echo "🤖 提 供 商: $PROVIDER"
-echo "🧠 模   型: $MODEL"
+echo "🚀 Starting stable_fair evaluation: map_${MAP_NAME}_${MODEL}"
+echo "🗺️  Map: $CUSTOM_MAP_PATH"
+echo "🤖 Provider: $PROVIDER"
+echo "🧠 Model: $MODEL"
 echo "🧩 Mode   : stable_fair preset family"
 echo "================================================="
 echo "📦 Python: $("$PY_BIN" -V 2>/dev/null || echo N/A)"
@@ -161,7 +161,7 @@ run_setting() {
 
     echo
     echo "-------------------------------------------------"
-    echo "▶ 运行 stable_fair setting: ${setting_name}"
+    echo "▶ Running stable_fair setting: ${setting_name}"
     echo "   preset=$preset_name"
     echo "-------------------------------------------------"
 

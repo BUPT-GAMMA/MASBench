@@ -1,17 +1,17 @@
 """
-增强的 ASCII 地图到 JSON 转换脚本
+Enhanced ASCII map-to-JSON converter
 
-支持新版 # AGENT 区块、严格的 METADATA 校验、CLI 参数，以及详细调试输出。
-约定（统一数学坐标系）：
-- 坐标为 (x,y) 且 1-based，原点在左下角，x→右，y→上（与 txt/metadata 一致）；
-- 宽高包含边界；
-- G 固定为 grass（不再表示 gold）；
-- 兼容旧字符（如 D=diamond、N=nest、I=item、B=block），但 gold 已移除；
+Supports the new # AGENT section, strict METADATA validation, CLI arguments, and detailed debug output.
+Conventions (consistent mathematical coordinates):
+- Coordinates are 1-based (x,y), with the origin at bottom-left, x rightward and y upward, matching txt/metadata.
+- Width and height include the boundary.
+- G always means grass (no longer gold).
+- Legacy characters (D=diamond, N=nest, I=item, B=block) are supported, but gold has been removed.
 
- 扩展（Table 按类型容量）：
- - 通用容量：pos(x,y)=36 适用于 table 的整体容量；
- - 按类型容量：table_caps(x,y)=wood:10,sand:12,stone:14
- - 默认每类容量：table_default(x,y)=4  （当某类未在 table_caps 中未指定时生效）
+ Extensions (table capacities by type):
+ - Overall capacity: pos(x,y)=36 sets the total table capacity.
+ - Per-type capacities: table_caps(x,y)=wood:10,sand:12,stone:14
+ - Default per-type capacity: table_default(x,y)=4 (used for types omitted from table_caps).
 """
 
 from __future__ import annotations
@@ -26,12 +26,12 @@ from typing import Dict, List, Tuple, Optional
 
 
 SECTION_RE = re.compile(r"^\s*#\s*([A-Z ]+)\s*$")
-# 通用容量：例如 pos(13, 6)=36 （此处 13=x, 6=y）
+# Overall capacity, e.g. pos(13, 6)=36 (13=x, 6=y).
 META_RE = re.compile(r"^pos\((\d+)\s*,\s*(\d+)\)\s*=\s*(\d+)\s*$")
-# 新增：table 的按类型容量与默认 per-type 容量
-# 例如：table_caps(13, 6)=wood:10,sand:12,stone:14 （此处 13=x, 6=y）
+# Table capacities by type and default per-type capacity.
+# Example: table_caps(13, 6)=wood:10,sand:12,stone:14 (13=x, 6=y).
 TABLE_CAPS_RE = re.compile(r"^table_caps\((\d+)\s*,\s*(\d+)\)\s*=\s*([a-zA-Z0-9_\s,:-]+)\s*$")
-# 例如：table_default(13, 6)=4 （此处 13=x, 6=y）
+# Example: table_default(13, 6)=4 (13=x, 6=y).
 TABLE_DEFAULT_RE = re.compile(r"^table_default\((\d+)\s*,\s*(\d+)\)\s*=\s*(\d+)\s*$")
 
 
@@ -60,10 +60,10 @@ def debug(msg: str) -> None:
 
 
 def parse_blocks(lines: List[str]) -> Tuple[List[str], Dict[Tuple[int, int], int], AgentConfig, Dict[str, object], Dict[Tuple[int,int], Dict[str,int]], Dict[Tuple[int,int], int]]:
-    """将文件切分为 map_lines, metadata, agent_cfg, task_info, meta_table_caps, meta_table_default 六部分"""
-    debug("开始解析区块 ...")
+    """Split the file into map_lines, metadata, agent_cfg, task_info, meta_table_caps, and meta_table_default."""
+    debug("Parsing sections ...")
 
-    # 1) 解析地图：从文件开始收集，直到遇到第一条空行或以#开头的行
+    # 1) Read map lines until the first blank line or line starting with #.
     map_lines: List[str] = []
     idx = 0
     while idx < len(lines):
@@ -73,17 +73,17 @@ def parse_blocks(lines: List[str]) -> Tuple[List[str], Dict[Tuple[int, int], int
         map_lines.append(s)
         idx += 1
 
-    debug(f"检测到地图行数: {len(map_lines)}")
+    debug(f"Map rows detected: {len(map_lines)}")
     if not map_lines:
-        raise ValueError("未检测到地图内容（顶部应为 ASCII 地图）")
+        raise ValueError("No map found (the file must begin with an ASCII map)")
 
-    # 跳过后续的空行
+    # Skip subsequent blank lines.
     while idx < len(lines) and lines[idx].strip() == "":
         idx += 1
 
-    # 2) 继续扫描剩余区块：# METADATA / # AGENT / # TASK
+    # 2) Scan the remaining sections: # METADATA / # AGENT / # TASK.
     metadata: Dict[Tuple[int, int], int] = {}
-    # table 扩展元数据
+    # Extended table metadata.
     meta_table_caps: Dict[Tuple[int,int], Dict[str,int]] = {}
     meta_table_default: Dict[Tuple[int,int], int] = {}
     agent_cfg = AgentConfig()
@@ -102,17 +102,17 @@ def parse_blocks(lines: List[str]) -> Tuple[List[str], Dict[Tuple[int, int], int
             if "METADATA" in sec:
                 current = 'METADATA'
                 scoring_mode = False
-                debug("进入 METADATA 区块")
+                debug("Entering METADATA section")
                 continue
             if "AGENT" in sec:
                 current = 'AGENT'
                 scoring_mode = False
-                debug("进入 AGENT 区块")
+                debug("Entering AGENT section")
                 continue
             if "TASK" in sec:
                 current = 'TASK'
                 scoring_mode = False
-                debug("进入 TASK 区块")
+                debug("Entering TASK section")
                 continue
 
         line = raw.strip()
@@ -123,7 +123,7 @@ def parse_blocks(lines: List[str]) -> Tuple[List[str], Dict[Tuple[int, int], int
             mm = META_RE.match(line)
             if mm:
                 x, y, v = map(int, mm.groups())
-                # 元数据坐标按 (x,y) 存储（数学坐标，1-based，含边界）
+                # Store metadata as mathematical (x,y) coordinates, 1-based and including boundaries.
                 metadata[(x, y)] = v
                 continue
             m_caps = TABLE_CAPS_RE.match(line)
@@ -136,13 +136,13 @@ def parse_blocks(lines: List[str]) -> Tuple[List[str], Dict[Tuple[int, int], int
                     if not part:
                         continue
                     if ':' not in part:
-                        debug(f"忽略非法 table_caps 片段: '{part}'")
+                        debug(f"Ignoring invalid table_caps fragment: '{part}'")
                         continue
                     k, v = [x.strip() for x in part.split(':', 1)]
                     if v.isdigit():
                         caps[k] = int(v)
                     else:
-                        debug(f"table_caps 值不是数字: '{part}'")
+                        debug(f"Non-numeric table_caps value: '{part}'")
                 if caps:
                     meta_table_caps[(x, y)] = caps
                 continue
@@ -151,9 +151,9 @@ def parse_blocks(lines: List[str]) -> Tuple[List[str], Dict[Tuple[int, int], int
                 x, y, v = int(m_def.group(1)), int(m_def.group(2)), int(m_def.group(3))
                 meta_table_default[(x, y)] = v
                 continue
-            debug(f"忽略非元数据行: {line}")
+            debug(f"Ignoring non-metadata line: {line}")
         elif current == 'AGENT':
-            # 允许形如 key: value 的整数配置
+            # Accept integer settings in key: value format.
             if ':' in line:
                 k, v = [x.strip() for x in line.split(':', 1)]
                 if v.isdigit():
@@ -167,9 +167,9 @@ def parse_blocks(lines: List[str]) -> Tuple[List[str], Dict[Tuple[int, int], int
                     elif k == 'agent_number':
                         agent_cfg.agent_number = iv
                     else:
-                        debug(f"未知 AGENT 配置键: {k}")
+                        debug(f"Unknown AGENT configuration key: {k}")
                 else:
-                    debug(f"AGENT 配置值不是数字: {line}")
+                    debug(f"Non-numeric AGENT configuration value: {line}")
         elif current == 'TASK':
             if line.lower().startswith('name:'):
                 task_info['name'] = line.split(':', 1)[1].strip()
@@ -184,18 +184,18 @@ def parse_blocks(lines: List[str]) -> Tuple[List[str], Dict[Tuple[int, int], int
                     if v.isdigit():
                         task_info.setdefault('scoring', {})[k] = int(v)
                     else:
-                        debug(f"scoring 值不是数字: {clean}")
+                        debug(f"Non-numeric scoring value: {clean}")
             else:
-                debug(f"忽略 TASK 行: {line}")
+                debug(f"Ignoring TASK line: {line}")
         else:
-            # 未在已知区块中，忽略
-            debug(f"忽略行: {line}")
+            # Ignore content outside known sections.
+            debug(f"Ignoring line: {line}")
 
-    debug(f"METADATA 条目数: {len(metadata)}")
-    debug(f"TABLE_CAPS 条目数: {len(meta_table_caps)}")
-    debug(f"TABLE_DEFAULT 条目数: {len(meta_table_default)}")
-    debug(f"AGENT 配置: {agent_cfg.as_dict()}")
-    debug(f"TASK 概要: name={task_info.get('name')}, scoring={task_info.get('scoring')}")
+    debug(f"METADATA entries: {len(metadata)}")
+    debug(f"TABLE_CAPS entries: {len(meta_table_caps)}")
+    debug(f"TABLE_DEFAULT entries: {len(meta_table_default)}")
+    debug(f"AGENT configuration: {agent_cfg.as_dict()}")
+    debug(f"TASK summary: name={task_info.get('name')}, scoring={task_info.get('scoring')}")
     return map_lines, metadata, agent_cfg, task_info, meta_table_caps, meta_table_default
 
 
@@ -204,18 +204,18 @@ def _normalize_metadata_coords(
     metadata: Dict[Tuple[int, int], int],
     capacity_chars: set
 ) -> Tuple[Dict[Tuple[int, int], int], Tuple[int, int]]:
-    """标准化元数据坐标为 1-based (x,y)（含边界），原点左下（数学坐标）。
+    """Normalize metadata to 1-based (x,y) coordinates including boundaries, with a bottom-left origin.
 
-    逻辑：
-    - 统计按原坐标 (x,y) 匹配容量单元格字符数量（as-is）。
-    - 统计按 (x+1, y+1) 偏移后的匹配数量（offset）。
-    - 若 offset 匹配更多，则采用偏移；否则保持原样。
-    - 返回：规范化后的 metadata 以及采用的 (dx, dy)。
+    Logic:
+    - Count capacity-cell matches using the original (x,y) coordinates (as-is).
+    - Count matches after shifting to (x+1, y+1) (offset).
+    - Apply the offset if it yields more matches; otherwise keep the original coordinates.
+    - Return normalized metadata and the applied (dx, dy).
     """
     h = len(map_lines)
     w = len(map_lines[0]) if h > 0 else 0
 
-    # 边界检测（四周是否均为 W）
+    # Check whether all four edges consist of W.
     top_wall = all(ch == 'W' for ch in map_lines[0]) if h > 0 else False
     bottom_wall = all(ch == 'W' for ch in map_lines[-1]) if h > 1 else False
     left_wall = all(ln[0] == 'W' for ln in map_lines) if w > 0 else False
@@ -235,11 +235,11 @@ def _normalize_metadata_coords(
 
     as_is = count_matches(0, 0)
     off11 = count_matches(1, 1)
-    debug(f"元数据匹配统计: as_is={as_is}, offset(+1,+1)={off11}, has_border={has_border}")
+    debug(f"Metadata matches: as_is={as_is}, offset(+1,+1)={off11}, has_border={has_border}")
 
     use_offset = off11 > as_is
     if use_offset:
-        debug("采用 interior→absolute 偏移: (x+1,y+1)")
+        debug("Applying interior-to-absolute offset: (x+1,y+1)")
         normalized = {
             (x + 1, y + 1): v
             for (x, y), v in metadata.items()
@@ -247,7 +247,7 @@ def _normalize_metadata_coords(
         }
         return normalized, (1, 1)
     else:
-        debug("采用原始坐标 as-is")
+        debug("Using original coordinates as-is")
         return dict(metadata), (0, 0)
 
 
@@ -258,29 +258,29 @@ def build_map_json(
     meta_table_caps: Optional[Dict[Tuple[int,int], Dict[str,int]]] = None,
     meta_table_default: Optional[Dict[Tuple[int,int], int]] = None,
 ) -> Tuple[Dict[str, object], List[Tuple[int, int]]]:
-    """从地图与元数据生成 map JSON 结构；返回 (map_dict, consumed_meta_keys)
-    strict=True 时，若存在未匹配的 metadata 坐标，抛出异常。
+    """Build map JSON from the map and metadata; return (map_dict, consumed_meta_keys).
+    If strict=True, raise an exception for unmatched metadata coordinates.
     """
-    # 宽高（包含边界）
+    # Width and height, including boundaries.
     width = len(map_lines[0])
     height = len(map_lines)
 
-    debug(f"地图宽高 (含边界): width={width}, height={height}")
+    debug(f"Map dimensions (including boundaries): width={width}, height={height}")
 
-    # 校验每行长度一致
+    # Validate consistent row lengths.
     for i, ln in enumerate(map_lines, start=1):
         if len(ln) != width:
-            raise ValueError(f"第 {i} 行长度 {len(ln)} 与首行 {width} 不一致")
+            raise ValueError(f"Row {i} has length {len(ln)}, unlike the first row ({width})")
 
-    # 字符→类型映射
+    # Map characters to types.
     element_mapping: Dict[str, str] = {
         # terrains
         'M': 'mountain',
         'R': 'river',
-        'G': 'grass',  # 固定 grass
+        'G': 'grass',  # Always grass
         'F': 'forest',
         'T': 'table',
-        'W': 'wall',    # 新增：内部墙体（边界外圈的 W 仍忽略）
+        'W': 'wall',    # Interior walls; outer boundary W cells are still ignored.
         # items/resources
         'w': 'wood',
         's': 'sand',
@@ -294,13 +294,13 @@ def build_map_json(
 
     capacity_types = {'wood', 'sand', 'stone', 'table', 'diamond', 'item', 'nest'}
 
-    # 依据 element_mapping 推导哪些字符属于“可赋容量”的单元格
+    # Infer capacity-bearing characters from element_mapping.
     capacity_chars = { ch for ch, tp in element_mapping.items() if tp in capacity_types }
 
-    # 规范化 metadata 坐标体系（自动判断是否需要 +1 偏移）
+    # Normalize metadata coordinates, detecting whether a +1 offset is needed.
     metadata_norm, applied_offset = _normalize_metadata_coords(map_lines, metadata, capacity_chars)
-    debug(f"metadata 坐标偏移: {applied_offset}")
-    # 对 table 扩展元数据也应用相同偏移
+    debug(f"Metadata coordinate offset: {applied_offset}")
+    # Apply the same offset to extended table metadata.
     meta_table_caps = meta_table_caps or {}
     meta_table_default = meta_table_default or {}
 
@@ -323,10 +323,10 @@ def build_map_json(
     consumed_meta: List[Tuple[int, int]] = []
     unknown_chars: List[Tuple[int, int, str]] = []
 
-    # 遍历地图：按行列扫描（r 从顶部 1 开始，c 从左侧 1 开始），输出为数学坐标 (x=c, y=height-r+1)
+    # Scan rows/columns (r starts at 1 from the top, c at 1 from the left); output (x=c, y=height-r+1).
     for r, line in enumerate(map_lines, start=1):
         for c, ch in enumerate(line, start=1):
-            # 跳过空地；W 在下方专门处理（区分内/外圈）
+            # Skip empty cells; handle W separately below to distinguish interior and boundary walls.
             if ch == '.':
                 continue
             if ch in ('a', 'A'):
@@ -336,16 +336,16 @@ def build_map_json(
                 continue
             if ch in element_mapping:
                 etype = element_mapping[ch]
-                # 忽略最外圈边界的 W（边界墙由整体 wall_shape 统一构建）
+                # Ignore outer boundary W cells; wall_shape constructs the boundary walls.
                 if ch == 'W' and (r == 1 or r == height or c == 1 or c == width):
                     continue
                 x_math, y_math = c, (height - r + 1)
                 element = {"type": etype, "pos": [x_math, y_math]}
-                # 附加容量（仅部分类型）
+                # Attach capacity for supported types.
                 if etype in capacity_types and (x_math, y_math) in metadata_norm:
                     element["capacity"] = int(metadata_norm[(x_math, y_math)])
                     consumed_meta.append((x_math, y_math))
-                # 表格：按类型容量与默认 per-type 容量
+                # Table capacities by type and default per-type capacity.
                 if etype == 'table':
                     if (x_math, y_math) in meta_table_caps_norm:
                         caps = meta_table_caps_norm[(x_math, y_math)]
@@ -361,14 +361,14 @@ def build_map_json(
 
     if unknown_chars:
         details = ", ".join([f"(x={x},y={y},ch='{ch}')" for x, y, ch in unknown_chars])
-        raise ValueError(f"检测到未知字符: {details}")
+        raise ValueError(f"Unknown characters detected: {details}")
 
-    # 检查未匹配的元数据坐标
+    # Check for unmatched metadata coordinates.
     unused = [pos for pos in metadata_norm.keys() if pos not in set(consumed_meta)]
     if unused:
         msg_lines = [
-            "存在未匹配到元素的 METADATA (pos(x,y)=value)，请检查坐标是否对应 wood/sand/stone/table/diamond/item/nest:",
-            *[f"  - pos{pos}={metadata[pos]} (地图该处不是可赋容量的元素)" for pos in unused]
+            "Some METADATA entries (pos(x,y)=value) do not match an element; check for wood/sand/stone/table/diamond/item/nest at these coordinates:",
+            *[f"  - pos{pos}={metadata[pos]} (the map cell does not support capacity)" for pos in unused]
         ]
         if strict:
             raise ValueError("\n".join(msg_lines))
@@ -382,7 +382,7 @@ def build_map_json(
         "agents": agents,
         "elements": elements
     }
-    debug(f"解析完成：agents={len(agents)}, elements={len(elements)}")
+    debug(f"Parsing complete: agents={len(agents)}, elements={len(elements)}")
     return map_json, consumed_meta
 
 
@@ -406,13 +406,13 @@ def parse_txt_to_json(txt_content: str, *, strict: bool = True) -> Dict[str, obj
 
 
 # ================
-# JSON 自定义格式化（置于 main 之前，避免运行时未定义）
+# Custom JSON formatting (defined before main to ensure runtime availability).
 # ================
 
 def dumps_with_inline_arrays(data: Dict[str, object], inline_paths: Optional[List[Tuple[str, ...]]] = None, indent: int = 2) -> str:
-    """将 JSON 序列化为字符串，其中指定路径的列表元素一行一个对象。
+    """Serialize JSON with each list element at the specified paths on its own line.
 
-    默认 inline_paths 包含 ('map','agents') 和 ('map','elements')。
+    By default, inline_paths includes ('map','agents') and ('map','elements').
     """
     if inline_paths is None:
         inline_paths = [('map', 'agents'), ('map', 'elements')]
@@ -436,7 +436,7 @@ def dumps_with_inline_arrays(data: Dict[str, object], inline_paths: Optional[Lis
         elif isinstance(node, list):
             debug(f"format: list at path={'.'.join(path)}, size={len(node)}")
             if is_inline_path(path):
-                # 每个元素单行输出
+                # Output each element on one line.
                 lines = []
                 for idx, el in enumerate(node):
                     compact = json.dumps(el, ensure_ascii=False, separators=(',', ': '))
@@ -444,7 +444,7 @@ def dumps_with_inline_arrays(data: Dict[str, object], inline_paths: Optional[Lis
                 inner = (",\n".join(lines))
                 return "[\n" + inner + "\n" + (' ' * (indent * level)) + "]"
             else:
-                # 常规递归格式
+                # Standard recursive formatting.
                 lines = []
                 for el in node:
                     lines.append(f"{' ' * (indent * (level + 1))}{dumps_node(el, level + 1, path)}")
@@ -467,17 +467,17 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     args = parser.parse_args(argv)
 
-    debug(f"输入文件: {args.input}")
-    debug(f"输出文件: {args.output}")
-    debug(f"strict 模式: {args.strict}")
+    debug(f"Input file: {args.input}")
+    debug(f"Output file: {args.output}")
+    debug(f"Strict mode: {args.strict}")
 
     with open(args.input, 'r', encoding=args.encoding) as f:
         txt = f.read()
 
     data = parse_txt_to_json(txt, strict=args.strict)
 
-    # 简单打印概要
-    debug(f"JSON 概要: map.width={data['map']['width']} map.height={data['map']['height']} agents={len(data['map']['agents'])} elements={len(data['map']['elements'])}")
+    # Print a brief summary.
+    debug(f"JSON summary: map.width={data['map']['width']} map.height={data['map']['height']} agents={len(data['map']['agents'])} elements={len(data['map']['elements'])}")
     if data['map'].get('agent_config'):
         debug(f"agent_config: {data['map']['agent_config']}")
     if data.get('task'):
@@ -485,10 +485,10 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     os.makedirs(os.path.dirname(args.output), exist_ok=True)
     with open(args.output, 'w', encoding='utf-8') as f:
-        # 使用自定义的“行内数组元素”格式化输出
+        # Use custom formatting with inline array elements.
         f.write(dumps_with_inline_arrays(data))
 
-    print(f"转换完成！结果已保存到 {args.output}")
+    print(f"Conversion complete! Results saved to {args.output}")
     return 0
 
 

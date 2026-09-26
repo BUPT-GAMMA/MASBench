@@ -1161,7 +1161,7 @@ def save_tagged_minutes_schedules(
     save_excel: bool = True,
 ) -> Tuple[str, List[str]]:
     if not results:
-        raise ValueError("results 不能为空")
+        raise ValueError("results cannot be empty")
 
     if task_type is None:
         task_type = TaskType.MEETING.value
@@ -1176,7 +1176,7 @@ def save_tagged_minutes_schedules(
 
     def _export_schedule_excel_english(schedule: Schedule, path: str, start_date: str):
         """
-        Export an English Excel view of a Schedule without using schedule.py's Chinese Excel formatter.
+        Export an English Excel view of a Schedule using the tagged schedule layout.
         """
         try:
             from openpyxl import Workbook
@@ -1440,58 +1440,58 @@ def generate_ground_truth(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="带 Agent Tag 的分钟粒度 meeting 数据生成器（Target Intersection 随机锚定在 Day 1..Day N 的 morning/afternoon/evening）"
+        description="Minute-resolution meeting generator with agent tags (target intersection randomly anchored to morning/afternoon/evening on Day 1..Day N)"
     )
-    parser.add_argument("--days", type=int, default=5, help="生成天数（默认 5）")
-    parser.add_argument("--minutes-unit", type=_minutes_unit_type, default=10, help="分钟粒度（默认 10）")
-    parser.add_argument("--num-agents", type=int, default=5, help="成员数量（默认 5）")
+    parser.add_argument("--days", type=int, default=5, help="Number of days to generate (default: 5)")
+    parser.add_argument("--minutes-unit", type=_minutes_unit_type, default=10, help="Minutes per time unit (default: 10)")
+    parser.add_argument("--num-agents", type=int, default=5, help="Number of members (default: 5)")
     parser.add_argument(
         "--busy-ratios",
         type=str,
         default="0.85,0.8,0.75",
-        help="忙碌比例候选列表，逗号分隔（默认 0.85,0.8,0.75）",
+        help="Comma-separated candidate busy ratios (default: 0.85,0.8,0.75)",
     )
-    parser.add_argument("--free-ratio-target", type=float, default=0.85, help="在所有 Tag windows 内删除 BUSY 的比例（默认 0.85）")
-    parser.add_argument("--free-ratio-other", type=float, default=0.5, help="在 Tag windows 之外删除 BUSY 的比例（默认 0.25）")
+    parser.add_argument("--free-ratio-target", type=float, default=0.85, help="Fraction of BUSY slots removed within all tag windows (default: 0.85)")
+    parser.add_argument("--free-ratio-other", type=float, default=0.5, help="Fraction of BUSY slots removed outside tag windows (default: 0.5)")
     parser.add_argument(
         "--outlier-prob",
         type=float,
         default=0.05,
-        help="随机生成“不采用公共 tag”的场景概率（默认 0.05）；触发时每个成员只分配 1 个随机 tag window（此时不保证收敛到 target）",
+        help="Probability of a scenario without a shared tag (default: 0.05); each member receives one random tag window, without guaranteed convergence to the target",
     )
     parser.add_argument(
         "--target-3-tag-prob",
         dest="target_3_tag_prob",
         type=float,
         default=0.10,
-        help="生成 3 个 tag window 的概率（inlier: 1个目标+2个任意；默认 0.10）",
+        help="Probability of generating three tag windows (inlier: one target plus two arbitrary windows; default: 0.10)",
     )
     parser.add_argument("--target-all-day-prob", dest="target_3_tag_prob", type=float, help=argparse.SUPPRESS)
     parser.add_argument("--fri-all-day-prob", dest="target_3_tag_prob", type=float, help=argparse.SUPPRESS)
-    parser.add_argument("--target-day", type=int, default=None, help="固定目标交集的 Day（1..days），默认随机")
+    parser.add_argument("--target-day", type=int, default=None, help="Fix the target intersection day (1..days); random by default")
     parser.add_argument("--target-weekday", type=int, default=None, help=argparse.SUPPRESS)
     parser.add_argument(
         "--target-segment",
         type=str,
         default=None,
         choices=["morning", "afternoon", "evening"],
-        help="固定目标交集的时间段（morning/afternoon/evening），默认随机",
+        help="Fix the target intersection period (morning/afternoon/evening); random by default",
     )
     # Backward-compat (meeting-only now; these are ignored if provided)
     parser.add_argument("--task-type", type=str, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--duty-duration", type=int, default=None, help=argparse.SUPPRESS)
-    parser.add_argument("--meeting-duration", type=int, default=20, help="会议任务时长（分钟，默认 20）")
-    parser.add_argument("--output-dir", type=str, default=None, help="输出目录（默认按数字自增生成 1/2/3...）")
-    parser.add_argument("--no-excel", action="store_true", help="不导出 Excel（仅保存 JSON）")
-    parser.add_argument("--delete-candidates", action="store_true", help="执行候选解消解（控制 solutions 数量）")
-    parser.add_argument("--candidate-num", type=int, default=2, help="保留的候选解数量（默认 2）")
+    parser.add_argument("--meeting-duration", type=int, default=20, help="Meeting duration in minutes (default: 20)")
+    parser.add_argument("--output-dir", type=str, default=None, help="Output directory (default: incrementing numeric directories 1/2/3...)")
+    parser.add_argument("--no-excel", action="store_true", help="Skip Excel export; save JSON only")
+    parser.add_argument("--delete-candidates", action="store_true", help="Eliminate candidates to control the number of solutions")
+    parser.add_argument("--candidate-num", type=int, default=2, help="Number of candidates to retain (default: 2)")
     parser.add_argument(
         "--protected-candidate-ratio",
         type=float,
         default=None,
-        help="若指定，则保留的解会按该比例优先从“候选组”里选；anchored 模式候选组=落在目标窗口内的解；random-tag 模式候选组=按时间排序的后一半解",
+        help="Prefer this fraction of retained solutions from the candidate group: solutions in the target window for anchored mode, or the chronologically later half for random-tag mode",
     )
-    parser.add_argument("--seed", type=int, default=None, help="随机种子（默认无）")
+    parser.add_argument("--seed", type=int, default=None, help="Random seed (unset by default)")
 
     args = parser.parse_args()
     if args.seed is not None:
@@ -1507,15 +1507,15 @@ def main() -> None:
             raise ValueError("target-weekday must be an integer")
 
     if not (0.0 <= args.free_ratio_target <= 1.0):
-        raise ValueError("free-ratio-target 必须在 [0, 1]")
+        raise ValueError("free-ratio-target must be in [0, 1]")
     if not (0.0 <= args.free_ratio_other <= 1.0):
-        raise ValueError("free-ratio-other 必须在 [0, 1]")
+        raise ValueError("free-ratio-other must be in [0, 1]")
     if not (0.0 <= args.outlier_prob < 1.0):
-        raise ValueError("outlier-prob 必须在 [0, 1)")
+        raise ValueError("outlier-prob must be in [0, 1)")
     if not (0.0 <= args.target_3_tag_prob < 1.0):
-        raise ValueError("target-3-tag-prob 必须在 [0, 1)")
+        raise ValueError("target-3-tag-prob must be in [0, 1)")
     if args.protected_candidate_ratio is not None and not (0.0 <= args.protected_candidate_ratio <= 1.0):
-        raise ValueError("protected-candidate-ratio 必须在 [0, 1]")
+        raise ValueError("protected-candidate-ratio must be in [0, 1]")
 
     busy_ratios = _parse_float_list(args.busy_ratios) or [0.85, 0.80, 0.75]
 

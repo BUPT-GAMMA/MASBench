@@ -62,7 +62,7 @@ class TaskPlan:
                 break
         
         if task_type is None:
-            raise ValueError(f"未知的任务类型: {task_type_str}")
+            raise ValueError(f"Unknown task type: {task_type_str}")
         
         return cls(
             task_id=data.get("task_id"),
@@ -85,12 +85,12 @@ class BaseGroundTruth(abc.ABC):
     def load_team_schedule(self, file_path: str) -> bool:
         try:
             self.team = TeamGenerator.from_member_jsons(file_path)
-            print(f"成功加载团队日程表: {file_path}")
-            print(f"团队名称: {self.team.team_name}")
-            print(f"团队成员数: {len(self.team.members)}")
+            print(f"Loaded team schedule: {file_path}")
+            print(f"Team name: {self.team.team_name}")
+            print(f"Team members: {len(self.team.members)}")
             return True
         except Exception as e:
-            print(f"加载团队日程表失败: {str(e)}")
+            print(f"Failed to load team schedule: {str(e)}")
             return False
     
     def find_latest_team_schedule(self, output_dir: str = None) -> Optional[str]:
@@ -101,10 +101,10 @@ class BaseGroundTruth(abc.ABC):
         files = glob.glob(pattern)
         
         if not files:
-            print(f"未在 {output_dir} 目录下找到团队日程表文件")
+            print(f"No team schedule file found in {output_dir}")
             return None
         
-        print(f"找到最新的团队日程表文件")
+        print(f"Found the latest team schedule file")
         return files
     
     @abc.abstractmethod
@@ -115,7 +115,7 @@ class BaseGroundTruth(abc.ABC):
         self.task_specs = task_specs
         
         if self.team is None:
-            print("未加载团队日程表，请先加载")
+            print("No team schedule loaded; load one first")
             return {}
         
         task_handlers = {
@@ -131,7 +131,7 @@ class BaseGroundTruth(abc.ABC):
         for spec in task_specs:
             task_type = spec.get("type")
             if task_type not in task_handlers:
-                print(f"警告：未知的任务类型 '{task_type}'")
+                print(f"Warning: Unknown task type '{task_type}'")
                 continue
             
             handler = task_handlers[task_type]
@@ -139,10 +139,10 @@ class BaseGroundTruth(abc.ABC):
             
             if plans:
                 all_plans[task_type] = plans[:limit_per_type]
-                print(f"找到 {len(plans)} 个可行的 {task_type} 计划，保留 {min(len(plans), limit_per_type)} 个")
+                print(f"Found {len(plans)} feasible {task_type} plans; retaining {min(len(plans), limit_per_type)}")
             else:
                 all_plans[task_type] = []
-                print(f"未找到可行的 {task_type} 计划")
+                print(f"No feasible {task_type} plans found")
         
         return all_plans
     
@@ -157,7 +157,7 @@ class BaseGroundTruth(abc.ABC):
                 task_name = first_plan.task_name
                 duration = first_plan.end_time - first_plan.start_time
             else:
-                task_name = "未知任务"
+                task_name = "Unknown task"
                 duration = 0
                 for spec in self.task_specs:
                     if spec.get("type") == task_type:
@@ -188,7 +188,7 @@ class BaseGroundTruth(abc.ABC):
         with open(file_path, 'w', encoding='utf-8') as f:
             json.dump(result, f, ensure_ascii=False, indent=4)
         
-        print(f"任务计划已保存到: {file_path}")
+        print(f"Task plans saved to: {file_path}")
     
     def _add_meeting_solutions(self, task_info: Dict, task_plans: List[TaskPlan]) -> None:
         for solution_idx, plan in enumerate(task_plans):
@@ -235,7 +235,7 @@ class BaseGroundTruth(abc.ABC):
                 member_id = shift_info["member_id"]
                 end_time = shift_info["end_time"]
                 
-                member_name = "未知"
+                member_name = "Unknown"
                 if member_id in self.team.members:
                     member_name = self.team.members[member_id].name
                 
@@ -318,7 +318,7 @@ class BaseGroundTruth(abc.ABC):
 class MeetingGroundTruth(BaseGroundTruth):
     def find_plans(self, **kwargs) -> List[TaskPlan]:
         if self.team is None:
-            print("未加载团队日程表，请先加载")
+            print("No team schedule loaded; load one first")
             return []
         
         duration = kwargs.get("duration", 1)
@@ -326,7 +326,7 @@ class MeetingGroundTruth(BaseGroundTruth):
             duration = duration // int(next(iter(self.team.members.values())).schedule.time_unit.split('_')[1]) 
         else:
             duration = duration // 60
-        task_name = kwargs.get("name", "会议")
+        task_name = kwargs.get("name", "Meeting")
         description = kwargs.get("description", "")
         required_members = kwargs.get("required_members")
         start_range = kwargs.get("start_range")
@@ -365,10 +365,10 @@ class MeetingGroundTruth(BaseGroundTruth):
 class CollaborativeDutyGroundTruth(BaseGroundTruth):
     def find_plans(self, **kwargs) -> List[TaskPlan]:
         if self.team is None:
-            print("未加载团队日程表，请先加载")
+            print("No team schedule loaded; load one first")
             return []
         
-        task_name = kwargs.get("name", "合作值班")
+        task_name = kwargs.get("name", "Joint shift")
         description = kwargs.get("description", "")
         duration = kwargs.get("duration", 1)
 
@@ -422,7 +422,7 @@ class GroundTruth(BaseGroundTruth):
         elif task_type == TaskType.COLLABORATIVE_DUTY.value:
             return self.find_collaborative_duty_plans(**kwargs)
         else:
-            print(f"警告：未知的任务类型 '{task_type}'")
+            print(f"Warning: Unknown task type '{task_type}'")
             return []
 
 
@@ -432,25 +432,25 @@ def main():
     file_path = 'time\\output\\three_step_minutes\\minutes_10\\20250910_202936'
     team_schedule_file = ground_truth.find_latest_team_schedule(file_path)
     if not team_schedule_file:
-        print("未找到团队日程表文件，程序退出")
+        print("No team schedule file found; exiting")
         return
     
     if not ground_truth.load_team_schedule(team_schedule_file):
-        print("加载团队日程表失败，程序退出")
+        print("Failed to load team schedule; exiting")
         return
     
     task_specs = [
         {
             "type": TaskType.MEETING.value,
-            "name": "项目周会",
+            "name": "Weekly project meeting",
             "duration": 120,
-            "description": "讨论项目进度和问题"
+            "description": "Discuss project progress and issues"
         },
         {
             "type": TaskType.COLLABORATIVE_DUTY.value,
-            "name": "系统监控值班",
+            "name": "System monitoring shift",
             "duration": 180,
-            "description": "监控系统运行状态，处理告警"
+            "description": "Monitor system operation and handle alerts"
         }
     ]
     
@@ -461,13 +461,13 @@ def main():
         plans_file = os.path.join(output_dir, f"task_plans")
         
         ground_truth.save_plans_to_json(all_plans, plans_file)
-        print(f"所有任务计划已保存到: {plans_file}")
+        print(f"All task plans saved to: {plans_file}")
         
-        print("\n任务计划统计:")
+        print("\nTask plan statistics:")
         for task_type, plans in all_plans.items():
-            print(f"{task_type}: {len(plans)}个可行计划")
+            print(f"{task_type}: {len(plans)} feasible plans")
     else:
-        print("未找到任何可行的任务计划")
+        print("No feasible task plans found")
 
 
 if __name__ == "__main__":

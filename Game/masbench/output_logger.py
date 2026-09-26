@@ -1,6 +1,6 @@
 """
-终端输出重定向和保存工具
-用于将所有终端输出同时显示在终端和保存到文件中
+Terminal output redirection and persistence utilities.
+Display all output in the terminal while saving it to a file.
 """
 
 import sys
@@ -12,66 +12,66 @@ from typing import Optional, TextIO
 
 class TeeOutput:
     """
-    输出重定向类，同时写入终端和文件
-    支持线程安全的文件写入
+    Redirect output to both terminal and file.
+    Supports thread-safe file writes.
     """
     
     def __init__(self, file_path: str, original_stream: TextIO):
         """
-        初始化输出重定向
+        Initialize output redirection.
         
         Args:
-            file_path: 日志文件路径
-            original_stream: 原始输出流 (通常是sys.stdout)
+            file_path: Log file path.
+            original_stream: Original output stream, usually sys.stdout.
         """
-        print(f"DEBUG: [OUTPUT_LOGGER] 初始化输出重定向到文件: {file_path}")
+        print(f"DEBUG: [OUTPUT_LOGGER] Initializing output redirection to: {file_path}")
         
         self.file_path = file_path
         self.original_stream = original_stream
-        # 🎯 修复: 保存真实的终端流，确保颜色输出正常
-        self.real_terminal = sys.__stdout__  # 真正的终端输出流
+        # Preserve the real terminal stream for correct color output.
+        self.real_terminal = sys.__stdout__  # Actual terminal output stream.
         self.file_stream = None
         self.lock = threading.Lock()
         
-        # 确保目录存在
+        # Ensure the directory exists.
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
         
-        # 打开文件用于写入
+        # Open the file for writing.
         try:
-            self.file_stream = open(file_path, 'w', encoding='utf-8', buffering=1)  # 行缓冲
-            print(f"DEBUG: [OUTPUT_LOGGER] 成功打开日志文件: {file_path}")
+            self.file_stream = open(file_path, 'w', encoding='utf-8', buffering=1)  # Line buffering.
+            print(f"DEBUG: [OUTPUT_LOGGER] Opened log file: {file_path}")
             
-            # 写入文件头信息
-            header = f"=== MASBench 终端输出日志 ===\n"
-            header += f"开始时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-            header += f"日志文件: {file_path}\n"
+            # Write the file header.
+            header = f"=== MASBench Terminal Output Log ===\n"
+            header += f"Start time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+            header += f"Log file: {file_path}\n"
             header += "=" * 50 + "\n\n"
             self.file_stream.write(header)
             self.file_stream.flush()
             
         except Exception as e:
-            print(f"ERROR: [OUTPUT_LOGGER] 无法打开日志文件 {file_path}: {e}")
+            print(f"ERROR: [OUTPUT_LOGGER] Cannot open log file {file_path}: {e}")
             self.file_stream = None
     
     def _remove_ansi_codes(self, text: str) -> str:
         """
-        移除ANSI转义序列（颜色代码）
+        Remove ANSI escape sequences (color codes).
         
         Args:
-            text: 包含ANSI代码的文本
+            text: Text containing ANSI codes.
             
         Returns:
-            移除ANSI代码后的纯文本
+            Plain text with ANSI codes removed.
         """
         import re
-        # 🎯 修复: 更全面的ANSI转义序列移除模式
-        # 匹配所有类型的ANSI序列：颜色、光标控制、样式等
+        # Comprehensive ANSI escape sequence patterns.
+        # Match colors, cursor controls, styles, and other ANSI sequences.
         ansi_patterns = [
-            r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])',  # 标准ANSI序列
-            r'\x1B\[[0-9;]*[mGKHf]',                     # 常见颜色和光标序列
-            r'\x1B\[[0-9;]*[ABCDEFGJKSTf]',             # 光标移动序列
-            r'\x1B\].*?\x07',                            # OSC序列 (以BEL结尾)
-            r'\x1B\].*?\x1B\\',                          # OSC序列 (以ST结尾)
+            r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])',  # Standard ANSI sequences.
+            r'\x1B\[[0-9;]*[mGKHf]',                     # Common color and cursor sequences.
+            r'\x1B\[[0-9;]*[ABCDEFGJKSTf]',             # Cursor movement sequences.
+            r'\x1B\].*?\x07',                            # OSC sequences ending with BEL.
+            r'\x1B\].*?\x1B\\',                          # OSC sequences ending with ST.
         ]
         
         clean_text = text
@@ -83,19 +83,19 @@ class TeeOutput:
     
     def write(self, text: str) -> None:
         """
-        写入文本到终端和文件
+        Write text to the terminal and file.
         
         Args:
-            text: 要写入的文本
+            text: Text to write.
         """
         with self.lock:
-            # 🎯 修复: 优先写入真实终端，确保颜色正常显示
+            # Prefer the real terminal for correct color display.
             if self.real_terminal:
                 try:
                     self.real_terminal.write(text)
                     self.real_terminal.flush()
                 except Exception as e:
-                    # 如果真实终端写入失败，回退到原始流
+                    # Fall back to the original stream if the real terminal write fails.
                     if self.original_stream:
                         try:
                             self.original_stream.write(text)
@@ -103,21 +103,21 @@ class TeeOutput:
                         except Exception:
                             pass
             
-            # 写入文件（移除ANSI颜色代码）
+            # Strip ANSI color codes before writing to the file.
             if self.file_stream:
                 try:
                     clean_text = self._remove_ansi_codes(text)
                     self.file_stream.write(clean_text)
-                    self.file_stream.flush()  # 确保立即写入文件
+                    self.file_stream.flush()  # Write to disk immediately.
                 except Exception as e:
-                    # 文件写入失败时输出到真实终端
+                    # Report file write failures to the real terminal.
                     if self.real_terminal:
-                        self.real_terminal.write(f"ERROR: [OUTPUT_LOGGER] 文件写入失败: {e}\n")
+                        self.real_terminal.write(f"ERROR: [OUTPUT_LOGGER] File write failed: {e}\n")
     
     def flush(self) -> None:
-        """刷新所有输出流"""
+        """Flush all output streams."""
         with self.lock:
-            # 🎯 修复: 优先刷新真实终端
+            # Flush the real terminal first.
             if self.real_terminal:
                 try:
                     self.real_terminal.flush()
@@ -137,38 +137,38 @@ class TeeOutput:
                     pass
     
     def close(self) -> None:
-        """关闭文件流"""
-        print(f"DEBUG: [OUTPUT_LOGGER] 关闭输出重定向")
+        """Close the file stream."""
+        print(f"DEBUG: [OUTPUT_LOGGER] Closing output redirection")
         
         with self.lock:
             if self.file_stream:
                 try:
-                    # 写入文件尾信息
+                    # Write the file footer.
                     footer = f"\n\n" + "=" * 50 + "\n"
-                    footer += f"结束时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-                    footer += "=== MASBench 终端输出日志结束 ===\n"
+                    footer += f"End time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+                    footer += "=== End of MASBench Terminal Output Log ===\n"
                     self.file_stream.write(footer)
                     self.file_stream.flush()
                     self.file_stream.close()
-                    print(f"DEBUG: [OUTPUT_LOGGER] 日志文件已关闭: {self.file_path}")
+                    print(f"DEBUG: [OUTPUT_LOGGER] Log file closed: {self.file_path}")
                 except Exception as e:
-                    print(f"ERROR: [OUTPUT_LOGGER] 关闭日志文件失败: {e}")
+                    print(f"ERROR: [OUTPUT_LOGGER] Failed to close log file: {e}")
                 finally:
                     self.file_stream = None
 
 
 class OutputManager:
     """
-    输出管理器，负责管理输出重定向的生命周期
+    Manage the lifecycle of output redirection.
     """
     
     def __init__(self, log_dir: str = "txt_logs", experiment_name: Optional[str] = None):
         """
-        初始化输出管理器
+        Initialize the output manager.
         
         Args:
-            log_dir: 日志目录
-            experiment_name: 实验名称（可选）
+            log_dir: Log directory.
+            experiment_name: Optional experiment name.
         """
         self.log_dir = log_dir
         self.experiment_name = experiment_name
@@ -176,20 +176,20 @@ class OutputManager:
         self.original_stdout = None
         self.is_redirected = False
         
-        print(f"DEBUG: [OUTPUT_MANAGER] 初始化输出管理器，日志目录: {log_dir}")
+        print(f"DEBUG: [OUTPUT_MANAGER] Initializing output manager; log directory: {log_dir}")
     
     def start_logging(self) -> str:
         """
-        开始日志记录（重定向stdout）
+        Start logging by redirecting stdout.
         
         Returns:
-            日志文件路径
+            Log file path.
         """
         if self.is_redirected:
-            print(f"WARNING: [OUTPUT_MANAGER] 输出重定向已经启动")
+            print(f"WARNING: [OUTPUT_MANAGER] Output redirection is already active")
             return None
         
-        # 生成日志文件路径
+        # Generate the log file path.
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         if self.experiment_name:
             filename = f"terminal_output_{self.experiment_name}_{timestamp}.txt"
@@ -198,70 +198,70 @@ class OutputManager:
         
         log_file_path = os.path.join(self.log_dir, filename)
         
-        print(f"DEBUG: [OUTPUT_MANAGER] 开始终端输出重定向到: {log_file_path}")
+        print(f"DEBUG: [OUTPUT_MANAGER] Starting terminal output redirection to: {log_file_path}")
         
-        # 保存原始stdout
+        # Save the original stdout.
         self.original_stdout = sys.stdout
         
-        # 创建TeeOutput并重定向
+        # Create TeeOutput and redirect.
         self.tee_output = TeeOutput(log_file_path, self.original_stdout)
         sys.stdout = self.tee_output
         
         self.is_redirected = True
-        print(f"DEBUG: [OUTPUT_MANAGER] 终端输出重定向已启动")
+        print(f"DEBUG: [OUTPUT_MANAGER] Terminal output redirection started")
         
         return log_file_path
     
     def stop_logging(self) -> None:
         """
-        停止日志记录（恢复stdout）
+        Stop logging and restore stdout.
         """
         if not self.is_redirected:
-            print(f"DEBUG: [OUTPUT_MANAGER] 输出重定向未启动，无需停止")
+            print(f"DEBUG: [OUTPUT_MANAGER] Output redirection is inactive; nothing to stop")
             return
         
-        print(f"DEBUG: [OUTPUT_MANAGER] 停止终端输出重定向")
+        print(f"DEBUG: [OUTPUT_MANAGER] Stopping terminal output redirection")
         
-        # 恢复原始stdout
+        # Restore original stdout.
         if self.original_stdout:
             sys.stdout = self.original_stdout
         
-        # 关闭TeeOutput
+        # Close TeeOutput.
         if self.tee_output:
             self.tee_output.close()
             self.tee_output = None
         
         self.is_redirected = False
-        print(f"DEBUG: [OUTPUT_MANAGER] 终端输出重定向已停止")
+        print(f"DEBUG: [OUTPUT_MANAGER] Terminal output redirection stopped")
     
     def __enter__(self):
-        """上下文管理器进入"""
+        """Enter the context manager."""
         return self.start_logging()
     
     def __exit__(self, exc_type, exc_val, exc_tb):
-        """上下文管理器退出"""
+        """Exit the context manager."""
         self.stop_logging()
 
 
-# 全局输出管理器实例
+# Global output manager instance.
 _global_output_manager: Optional[OutputManager] = None
 
 
 def start_global_logging(log_dir: str = "txt_logs", experiment_name: Optional[str] = None) -> str:
     """
-    启动全局输出日志记录
+    Start global output logging.
     
     Args:
-        log_dir: 日志目录
-        experiment_name: 实验名称
+        log_dir: Log directory.
+        experiment_name: Experiment name.
         
     Returns:
-        日志文件路径
+        Log file path.
     """
     global _global_output_manager
     
     if _global_output_manager and _global_output_manager.is_redirected:
-        print(f"WARNING: 全局输出日志记录已经启动")
+        print(f"WARNING: Global output logging is already active")
         return None
     
     _global_output_manager = OutputManager(log_dir, experiment_name)
@@ -269,7 +269,7 @@ def start_global_logging(log_dir: str = "txt_logs", experiment_name: Optional[st
 
 
 def stop_global_logging() -> None:
-    """停止全局输出日志记录"""
+    """Stop global output logging."""
     global _global_output_manager
     
     if _global_output_manager:
@@ -277,38 +277,38 @@ def stop_global_logging() -> None:
         _global_output_manager = None
 
 
-# 测试代码
+# Test code.
 if __name__ == "__main__":
-    print("=== 测试OutputLogger ===")
+    print("=== Testing OutputLogger ===")
     
-    # 测试1: 使用上下文管理器
-    print("\n--- 测试1: 上下文管理器模式 ---")
+    # Test 1: context manager.
+    print("\n--- Test 1: Context manager mode ---")
     with OutputManager("test_logs", "test_experiment") as log_file:
-        print(f"日志文件: {log_file}")
-        print("这是测试输出 1")
-        print("这是测试输出 2")
-        print("包含中文的测试输出：你好世界！")
+        print(f"Log file: {log_file}")
+        print("Test output 1")
+        print("Test output 2")
+        print("Sample text output: Hello, world!")
     
-    print("上下文管理器测试完成")
+    print("Context manager test complete")
     
-    # 测试2: 手动管理
-    print("\n--- 测试2: 手动管理模式 ---")
+    # Test 2: manual management.
+    print("\n--- Test 2: Manual management mode ---")
     manager = OutputManager("test_logs", "manual_test")
     log_file = manager.start_logging()
-    print(f"手动模式日志文件: {log_file}")
-    print("手动模式测试输出 1")
-    print("手动模式测试输出 2")
+    print(f"Manual mode log file: {log_file}")
+    print("Manual mode test output 1")
+    print("Manual mode test output 2")
     manager.stop_logging()
     
-    print("手动管理测试完成")
+    print("Manual management test complete")
     
-    # 测试3: 全局模式
-    print("\n--- 测试3: 全局模式 ---")
+    # Test 3: global mode.
+    print("\n--- Test 3: Global mode ---")
     log_file = start_global_logging("test_logs", "global_test")
-    print(f"全局模式日志文件: {log_file}")
-    print("全局模式测试输出 1")
-    print("全局模式测试输出 2")
+    print(f"Global mode log file: {log_file}")
+    print("Global mode test output 1")
+    print("Global mode test output 2")
     stop_global_logging()
     
-    print("全局模式测试完成")
-    print("=== OutputLogger 测试完成 ===")
+    print("Global mode test complete")
+    print("=== OutputLogger tests complete ===")

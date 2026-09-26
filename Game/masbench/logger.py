@@ -42,30 +42,30 @@ class MASLogger(Logger):
                 meta_log = json.load(f)
             except json.decoder.JSONDecodeError:
                 meta_log = {}
-            # 在开局写入一次设置信息与日志文件路径
+            # Write initial settings and log paths once at startup.
             start_meta = dict(meta or {})
-            # 标注坐标系（对外暴露为数学坐标：原点左下，y向上）
+            # Document external mathematical coordinates: bottom-left origin, y upward.
             start_meta['coord_sys'] = 'math'
             start_meta.update({
                 'log_files': {
                     'game_log': self.game_log_file,
                     'agent_log': self.agent_log_file
                 },
-                # 以可读格式记录起始时间
+                # Record a human-readable start time.
                 'start_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             })
-            # 新增：记录启动该评测的上一级 shell 脚本及其启动时间（若可检测）
+            # Record the parent shell script launching this evaluation and its start time, if detectable.
             launcher = self._detect_launcher_info()
             if launcher:
                 start_meta['launcher'] = launcher
-            # 新增：记录批次/标签（由外部 shell 传入）
+            # Record the batch/tag passed by the external shell.
             launch_tag = os.getenv('EVAL_LAUNCH_TAG') or os.getenv('EVAL_BATCH_TAG') or os.getenv('EXPERIMENT_TAG')
             if launch_tag:
                 start_meta['launch_tag'] = str(launch_tag)
             meta_log[timestamp] = start_meta
             f.truncate(0)
             f.seek(0)
-            # 改为多行格式，便于阅读
+            # Use multiline formatting for readability.
             json.dump(meta_log, f, indent=2)
 
         # init log data
@@ -74,12 +74,12 @@ class MASLogger(Logger):
         self.memory_logs = []
 
     def _detect_launcher_info(self) -> Optional[Dict[str, Any]]:
-        """Best-effort 推断上一级 shell 脚本及其启动时间。
-        优先读取环境变量：
-          - EVAL_LAUNCH_SCRIPT: shell 脚本路径
-          - EVAL_LAUNCH_TS: shell 启动 epoch 秒
-          - EVAL_LAUNCH_TIME: shell 启动可读时间（备用）
-        若环境变量缺失，尝试通过 psutil 沿父进程链查找以 .sh 结尾的脚本参数。
+        """Infer the parent shell script and its start time on a best-effort basis.
+        Prefer environment variables:
+          - EVAL_LAUNCH_SCRIPT: Shell script path.
+          - EVAL_LAUNCH_TS: Shell start time in epoch seconds.
+          - EVAL_LAUNCH_TIME: Human-readable shell start time (fallback).
+        If environment variables are missing, use psutil to search parent process arguments for a .sh script.
         """
         try:
             script_env = os.getenv('EVAL_LAUNCH_SCRIPT')
@@ -107,7 +107,7 @@ class MASLogger(Logger):
             for parent in proc.parents():
                 try:
                     cmd = parent.cmdline() or []
-                    # 寻找形如 /path/to/script.sh 的参数
+                    # Look for arguments such as /path/to/script.sh.
                     script_args = [c for c in cmd if isinstance(c, str) and c.endswith('.sh')]
                     if script_args:
                         script_path = script_args[0]
@@ -126,7 +126,7 @@ class MASLogger(Logger):
         return None
 
     def finalize_meta(self, env):
-        """在实验结束时，将关键信息回写到 meta_log.json（与本次时间戳条目合并）。"""
+        """Merge final experiment information into this timestamp's meta_log.json entry."""
         try:
             meta_path = os.path.join(self.log_dir, "meta_log.json")
             with safe_open(meta_path, "r+") as f:
@@ -135,13 +135,13 @@ class MASLogger(Logger):
                 except json.decoder.JSONDecodeError:
                     meta_log = {}
                 entry = meta_log.get(self.timestamp, {})
-                # 尝试获取任务最终统计
+                # Retrieve final task statistics if possible.
                 end_ts = time.time()
-                # 统计 tokens：
-                # - overall: prompt/completion/total（所有阶段；completion 不含 reasoning）
-                # - total 保留供应商 total；reasoning 模型下可能大于 prompt+completion
-                # - message_phase: prompt/completion/total（仅消息阶段；completion 不含 reasoning）
-                # - *_raw / reasoning: 供应商原始 completion 与其中的 reasoning 明细（若可得）
+                # Token statistics:
+                # - overall: prompt/completion/total across all phases; completion excludes reasoning.
+                # - total retains the provider total, which may exceed prompt+completion for reasoning models.
+                # - message_phase: prompt/completion/total for messaging only; completion excludes reasoning.
+                # - *_raw / reasoning: original provider completion counts and reasoning details, if available.
                 overall = {
                     'prompt_total': 0,
                     'completion_total': 0,
@@ -174,7 +174,7 @@ class MASLogger(Logger):
                 except Exception:
                     pass
 
-                # 运行耗时
+                # Elapsed runtime.
                 duration_seconds = max(0.0, float(end_ts - getattr(self, 'start_time_ts', end_ts)))
                 def _fmt_hms(sec: float) -> str:
                     s = int(round(sec))
@@ -200,25 +200,25 @@ class MASLogger(Logger):
                     task_obj = env.tasks.get(env.task)
                     if hasattr(task_obj, 'score'):
                         summary['final_score'] = int(task_obj.score)
-                    # 若存在桌面物品统计方法，写入一份快照
+                    # Snapshot table items if a statistics method is available.
                     if hasattr(task_obj, 'count_items_on_tables'):
                         summary['items_on_tables'] = task_obj.count_items_on_tables(env)
                 except Exception:
                     pass
-                # 写回
+                # Write back.
                 entry['finish'] = summary
                 meta_log[self.timestamp] = entry
                 f.truncate(0)
                 f.seek(0)
                 json.dump(meta_log, f, indent=2)
         except Exception as e:
-            print(f"WARNING: [LOGGER] finalize_meta 失败: {e}")
+            print(f"WARNING: [LOGGER] finalize_meta failed: {e}")
 
     def log_game_state(self, env, round_num, timestamp):
         """Log game state"""
-        # Convert numpy array to list - 只记录第一个字符用于可视化
+        # Convert numpy arrays to lists, retaining only the first character for visualization.
         temp_grid = env._render_grid_state()
-        # 简化显示：只取每个单元格的第一个字符
+        # Simplify display to each cell's first character.
         simplified_grid = np.full_like(temp_grid, '.', dtype=object)
         for i in range(temp_grid.shape[0]):
             for j in range(temp_grid.shape[1]):
@@ -229,10 +229,10 @@ class MASLogger(Logger):
         # Get agent information
         agents_info = []
         for name, mesh in env.agent_meshes.items():
-            # 获取agent的携带状态
+            # Get the agent's carrying state.
             carrying_item = None
             carrying_qty = 0
-            # 优先使用增强库存系统
+            # Prefer the enhanced inventory system.
             agent_obj = env.agents.get(name)
             if agent_obj is not None and hasattr(agent_obj, 'enable_inventory') and agent_obj.enable_inventory:
                 try:
@@ -242,14 +242,14 @@ class MASLogger(Logger):
                 except Exception:
                     pass
             else:
-                # 兼容旧系统
+                # Legacy system compatibility.
                 if hasattr(env, 'tasks') and env.task in env.tasks:
                     task = env.tasks[env.task]
                     if hasattr(task, 'resource_state'):
                         carrying_item = task.resource_state.get(name)
                         carrying_qty = 1 if carrying_item is not None else 0
             
-            # 对外暴露位置为数学坐标
+            # Expose positions in mathematical coordinates.
             _x_img, _y_img = mesh.pos[1], mesh.pos[0]
             try:
                 from masbench.coords import to_math_xy
@@ -262,13 +262,13 @@ class MASLogger(Logger):
                 "x": _x_out,
                 "y": _y_out,
                 "shape": mesh.shape[0, 0],
-                # 新增：agent状态信息
+                # Agent state information.
                 "carrying_item": carrying_item,
                 "is_carrying": carrying_item is not None,
                 "carrying_qty": carrying_qty
             }
             agents_info.append(agent_info)
-            print(f"DEBUG: [GAME_LOG] Agent {name} @ 行列({mesh.pos[0]}, {mesh.pos[1]}) 携带物品: {carrying_item}")
+            print(f"DEBUG: [GAME_LOG] Agent {name} @ row/column({mesh.pos[0]}, {mesh.pos[1]}) carrying: {carrying_item}")
 
         # Get non-agent mesh information
         meshes_info = []
@@ -321,7 +321,7 @@ class MASLogger(Logger):
                 except Exception:
                     continue
         except Exception as e:
-            print(f"WARNING: [GAME_LOG][TABLES] 收集Table状态失败: {e}")
+            print(f"WARNING: [GAME_LOG][TABLES] Failed to collect table state: {e}")
 
         game_state = {
             "timestamp": timestamp,
@@ -427,7 +427,7 @@ class MASLogger(Logger):
                 except Exception:
                     response_mem = []
 
-                # 对外暴露位置为数学坐标
+                # Expose positions in mathematical coordinates.
                 try:
                     from masbench.coords import to_math_xy
                     ax_out, ay_out = to_math_xy(ax, ay, env.height)
@@ -478,7 +478,7 @@ class MASLogger(Logger):
             except Exception:
                 view_list = view.tolist()
         
-        # 获取agent当前携带的物品状态（优先增强库存）
+        # Get current carried items, preferring enhanced inventory.
         carrying_item = None
         item_quantity = 0
         agent_obj = env.agents.get(agent_id)
@@ -496,7 +496,7 @@ class MASLogger(Logger):
                     carrying_item = task.resource_state.get(agent_id)
                     item_quantity = 1 if carrying_item is not None else 0
         
-        print(f"DEBUG: [LOGGER] Agent {agent_id} 状态记录 - 携带物品: {carrying_item}, 数量: {item_quantity}")
+        print(f"DEBUG: [LOGGER] Agent {agent_id} state - carried item: {carrying_item}, quantity: {item_quantity}")
         
         agent_log = {
             "timestamp": time.time(),
@@ -510,14 +510,14 @@ class MASLogger(Logger):
             "api_call_time": api_call_time,
             "action_success": action_success,
             'total_llm_tokens': total_llm_tokens,
-            # 新增字段：agent状态信息
+            # Additional fields: agent state information.
             "agent_state": {
                 "is_carrying": carrying_item is not None,
                 "carrying_item": carrying_item,
                 "item_quantity": item_quantity
             }
         }
-        # 允许记录额外调试/结构化字段
+        # Allow extra debugging and structured fields.
         if isinstance(extra, dict):
             try:
                 agent_log.update(extra)

@@ -155,7 +155,7 @@ class Transport(Task):
         wall_shape[1:-1, 1:-1] = '.'
         wall_shape[box['gap'][0][0]:box['gap'][0][1], box['gap'][1][0]:box['gap'][1][1]] = '.'
 
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建墙体
+        # Use EnhancedCapacityMesh consistently for walls.
         wall_mesh = create_terrain('wall', (0, 0), shape=wall_shape)
         wall_mesh.place(env.grid, env.mesh_map)
         env.meshes.append(wall_mesh)
@@ -241,7 +241,7 @@ class Flocking(Task):
     def reset(self, env):
         wall_shape = np.full_like(env.grid, 'W', dtype=str)
         wall_shape[1:-1, 1:-1] = '.'
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建墙体
+        # Use EnhancedCapacityMesh consistently for walls.
         wall_mesh = create_terrain('wall', (0, 0), shape=wall_shape)
         wall_mesh.place(env.grid, env.mesh_map)
         env.meshes.append(wall_mesh)
@@ -285,7 +285,7 @@ class Pursuit(Task):
     def reset(self, env):
         wall_shape = np.full_like(env.grid, 'W', dtype=str)
         wall_shape[1:-1, 1:-1] = '.'
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建墙体
+        # Use EnhancedCapacityMesh consistently for walls.
         wall_mesh = create_terrain('wall', (0, 0), shape=wall_shape)
         wall_mesh.place(env.grid, env.mesh_map)
         prey_pos = (self.rng.randint(env.height // 2 + 1, env.height - 2),
@@ -374,7 +374,7 @@ class Synchronization(Task):
     def reset(self, env):
         wall_shape = np.full_like(env.grid, 'W', dtype=str)
         wall_shape[1:-1, 1:-1] = '.'
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建墙体
+        # Use EnhancedCapacityMesh consistently for walls.
         wall_mesh = create_terrain('wall', (0, 0), shape=wall_shape)
         wall_mesh.place(env.grid, env.mesh_map)
         self.score = 0
@@ -425,25 +425,25 @@ class Foraging(Task):
         super().__init__(seed)
         self.food_mesh = None
         self.nest_mesh = None
-        # 修改为resource_state，支持多种资源类型
-        # 值为None表示未携带资源，值为资源名称表示携带的资源类型
+        # Use resource_state to support multiple resource types.
+        # None means carrying nothing; a resource name identifies the carried type.
         self.resource_state = {}
         self.score = 0
-        # 设置默认容量配置
-        self.food_capacities = food_capacities or [5, 5, 5, 5]  # 默认4个食物，每个容量5
-        self.nest_capacities = nest_capacities or [5, 5, 5, 5]  # 默认4个巢穴，每个容量5
+        # Configure default capacities.
+        self.food_capacities = food_capacities or [5, 5, 5, 5]  # Four food sources, each with capacity 5.
+        self.nest_capacities = nest_capacities or [5, 5, 5, 5]  # Four nests, each with capacity 5.
         
-        # 🎯 新增: 目标物品配置 - 需要收集的各类资源数量
+        # Target items: required quantities for each resource type.
         self.target_items = target_items or {'wood': 3, 'sand': 2, 'stone': 1}
         
-        # 新增资源类型定义
+        # Additional resource type definitions.
         self.resource_types = {
             'wood': {'name': 'wood', 'display': 'w', 'score': 1}, 
             'sand': {'name': 'sand', 'display': 's', 'score': 1},
-            'stone': {'name': 'stone', 'display': 's', 'score': 1}  # 石头也显示为s，通过mesh_type区分
+            'stone': {'name': 'stone', 'display': 's', 'score': 1}  # Stone also uses s here; mesh_type distinguishes it.
         }
-        print(f"DEBUG: 初始化Foraging任务，定义了{len(self.resource_types)}种资源类型: {list(self.resource_types.keys())}")
-        print(f"DEBUG: 目标物品配置: {self.target_items}")
+        print(f"DEBUG: Initializing Foraging with {len(self.resource_types)} resource types: {list(self.resource_types.keys())}")
+        print(f"DEBUG: Target item configuration: {self.target_items}")
 
     def reset(self, env):
         wall_shape = np.full_like(env.grid, 'W', dtype=str)
@@ -475,18 +475,18 @@ class Foraging(Task):
                 else:
                     wall_shape[env.height // 3:, j] = 'W'
 
-        # 移除原来的巢穴墙形状设置，后面会创建独立的CapacityMesh
+        # Remove the original nest wall shape; create separate CapacityMesh objects below.
 
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建墙体
+        # Use EnhancedCapacityMesh consistently for walls.
         wall_mesh = create_terrain('wall', (0, 0), shape=wall_shape)
         wall_mesh.place(env.grid, env.mesh_map)
         env.meshes.append(wall_mesh)
 
-        # 创建食物CapacityMesh对象，使用自定义容量
+        # Create food CapacityMesh objects with custom capacities.
         self.food_meshes = []
         food_positions = []
         
-        # 根据配置的容量数量创建对应数量的食物位置
+        # Create one food position per configured capacity.
         num_foods = len(self.food_capacities)
         if num_foods == 1:
             food_positions = [(food_i, food_j)]
@@ -494,20 +494,20 @@ class Foraging(Task):
             food_positions = [(food_i, food_j), (food_i, food_j + 1)]
         elif num_foods == 3:
             food_positions = [(food_i, food_j), (food_i, food_j + 1), (food_i + 1, food_j)]
-        else:  # 4个或更多
+        else:  # Four or more.
             for i_offset in range(2):
                 for j_offset in range(2):
                     if len(food_positions) < num_foods:
                         food_positions.append((food_i + i_offset, food_j + j_offset))
         
-        # 确保位置和容量数量匹配
+        # Match position and capacity counts.
         if len(food_positions) > num_foods:
             food_positions = food_positions[:num_foods]
         elif len(food_positions) < num_foods:
-            # 如果位置不够，使用默认值扩展容量配置
+            # Extend capacity configuration with defaults when counts differ.
             self.food_capacities = self.food_capacities[:len(food_positions)]
         
-        # 跳过食物生成，只生成木材、沙子、石头资源
+        # Skip food generation; generate only wood, sand, and stone.
         # for idx, (pos, capacity) in enumerate(zip(food_positions, self.food_capacities)):
         #     food_mesh = CapacityMesh(pos, 
         #                             np.full((1, 1), 'f', dtype=str),
@@ -516,11 +516,11 @@ class Foraging(Task):
         #     env.meshes.append(food_mesh)
         #     self.food_meshes.append(food_mesh)
 
-        # 创建工作台(Table)CapacityMesh对象，使用自定义容量
+        # Create table CapacityMesh objects with custom capacities.
         self.table_meshes = []
         table_positions = []
         
-        # 根据配置的容量数量创建对应数量的工作台位置
+        # Create one table position per configured capacity.
         num_tables = len(self.nest_capacities)
         if num_tables == 1:
             table_positions = [(nest_i, nest_j)]
@@ -528,17 +528,17 @@ class Foraging(Task):
             table_positions = [(nest_i, nest_j), (nest_i, nest_j + 1)]
         elif num_tables == 3:
             table_positions = [(nest_i, nest_j), (nest_i, nest_j + 1), (nest_i + 1, nest_j)]
-        else:  # 4个或更多
+        else:  # Four or more.
             for i_offset in range(2):
                 for j_offset in range(2):
                     if len(table_positions) < num_tables:
                         table_positions.append((nest_i + i_offset, nest_j + j_offset))
         
-        # 确保位置和容量数量匹配
+        # Match position and capacity counts.
         if len(table_positions) > num_tables:
             table_positions = table_positions[:num_tables]
         elif len(table_positions) < num_tables:
-            # 如果位置不够，使用默认值扩展容量配置
+            # Extend capacity configuration with defaults when counts differ.
             self.nest_capacities = self.nest_capacities[:len(table_positions)]
         
         for idx, (pos, capacity) in enumerate(zip(table_positions, self.nest_capacities)):
@@ -546,9 +546,9 @@ class Foraging(Task):
             table_terrain.place(env.grid, env.mesh_map)
             env.meshes.append(table_terrain)
             self.table_meshes.append(table_terrain)
-            print(f"DEBUG: 创建工作台(T)在位置{pos}，容量{capacity}")
+            print(f"DEBUG: Creating table (T) at {pos}, capacity={capacity}")
 
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建山脉
+        # Use EnhancedCapacityMesh consistently for mountains.
         for _ in range(1): # Add 1 mountain tile
             while True:
                 x = self.rng.randint(1, env.width - 2)
@@ -559,7 +559,7 @@ class Foraging(Task):
                     env.meshes.append(mountain_mesh)
                     break
 
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建河流
+        # Use EnhancedCapacityMesh consistently for rivers.
         for _ in range(1): # Add 1 river tile
             while True:
                 x = self.rng.randint(1, env.width - 2)
@@ -570,12 +570,12 @@ class Foraging(Task):
                     env.meshes.append(river_mesh)
                     break
 
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建草地
-        grass_count = self.rng.randint(3, 5)  # 随机生成3-5个草地
+        # Use EnhancedCapacityMesh consistently for grass.
+        grass_count = self.rng.randint(3, 5)  # Generate 3-5 grass cells randomly.
         grass_generated = 0
         for _ in range(grass_count):
             attempts = 0
-            while attempts < 50:  # 避免无限循环
+            while attempts < 50:  # Avoid an infinite loop.
                 x = self.rng.randint(1, env.width - 2)
                 y = self.rng.randint(1, env.height - 2)
                 if env.grid[y, x] == '.':
@@ -586,12 +586,12 @@ class Foraging(Task):
                     break
                 attempts += 1
 
-        # 🎯 修复: 统一使用EnhancedCapacityMesh创建森林
-        forest_count = self.rng.randint(2, 4)  # 随机生成2-4个森林
+        # Use EnhancedCapacityMesh consistently for forests.
+        forest_count = self.rng.randint(2, 4)  # Generate 2-4 forest cells randomly.
         forest_generated = 0
         for _ in range(forest_count):
             attempts = 0
-            while attempts < 50:  # 避免无限循环
+            while attempts < 50:  # Avoid an infinite loop.
                 x = self.rng.randint(1, env.width - 2)
                 y = self.rng.randint(1, env.height - 2)
                 if env.grid[y, x] == '.':
@@ -602,10 +602,10 @@ class Foraging(Task):
                     break
                 attempts += 1
 
-        # 两层架构资源生成：地形层(resource) + 物品层(wood/sand/stone)
-        print(f"DEBUG: 开始生成两层架构资源 - 地形层(resource) + 物品层(wood/sand/stone)")
+        # Generate resources in two layers: terrain (resource) and items (wood/sand/stone).
+        print(f"DEBUG: Generating two-layer resources: terrain (resource) + items (wood/sand/stone)")
         
-        # 定义要生成的物品类型和数量
+        # Define item types and quantities to generate.
         resource_items = [
             {'item_type': 'wood', 'count': self.rng.randint(2, 4), 'initial_quantity': 2},
             {'item_type': 'sand', 'count': self.rng.randint(2, 4), 'initial_quantity': 2},
@@ -619,7 +619,7 @@ class Foraging(Task):
             initial_qty = resource_def['initial_quantity']
             
             generated = 0
-            print(f"DEBUG: 开始生成{count}个{item_type}资源地形")
+            print(f"DEBUG: Generating {count} resource cells for {item_type}")
             
             for _ in range(count):
                 attempts = 0
@@ -627,32 +627,32 @@ class Foraging(Task):
                     x = self.rng.randint(1, env.width - 2)
                     y = self.rng.randint(1, env.height - 2)
                     if env.grid[y, x] == '.':
-                        # 创建resource地形作为下层
+                        # Create resource terrain as the lower layer.
                         resource_terrain = create_terrain('resource', (y, x), capacity=5)
                         resource_terrain.place(env.grid, env.mesh_map)
                         env.meshes.append(resource_terrain)
                         
-                        # 在resource地形上放置初始物品作为上层  
+                        # Place initial items on resource terrain as the upper layer.
                         success = resource_terrain.add_item(item_type, initial_qty)
                         
-                        # 同时更新环境的物品映射
+                        # Also update the environment's item mapping.
                         if success:
                             env.add_item_at_position((y, x), item_type, initial_qty)
                             generated += 1
                             total_generated += 1
-                            print(f"DEBUG: 位置({y}, {x}) - 地形层:resource, 物品层:{item_type}x{initial_qty}")
+                            print(f"DEBUG: Position ({y}, {x}) - terrain: resource, items: {item_type}x{initial_qty}")
                         else:
-                            print(f"DEBUG: 警告 - 位置({y}, {x})添加{item_type}物品失败")
+                            print(f"DEBUG: Warning - at ({y}, {x}), failed to add {item_type}")
                         break
                     attempts += 1
                     
-            print(f"DEBUG: 成功生成{generated}个{item_type}资源地形（目标{count}个）")
+            print(f"DEBUG: Generated {generated} resource cells for {item_type} (target: {count})")
         
-        print(f"DEBUG: 两层架构资源生成完成，总计{total_generated}个资源地形")
+        print(f"DEBUG: Two-layer resource generation complete: {total_generated} resource cells")
 
-        # 初始化资源状态为None（未携带任何资源）
+        # Initialize resource state to None (carrying nothing).
         self.resource_state = {name: None for name in env.agents}
-        print(f"DEBUG: 初始化{len(env.agents)}个智能体的资源状态，全部设为None（未携带资源）")
+        print(f"DEBUG: Initialized resource state for {len(env.agents)} agents to None (carrying nothing)")
         
         spread(env, 1, env.width - 2, 1, env.height - 2, self.rng, 'a')
         
@@ -662,69 +662,69 @@ class Foraging(Task):
         if agent is None:
             return {'score': self.score}
         
-        # 返回智能体携带的资源信息
+        # Return information about the agent's carried resource.
         carrying_resource = self.resource_state[agent.name]
-        # 保持carrying_food兼容性，同时添加新的资源状态信息
+        # Preserve carrying_food compatibility while adding resource state information.
         return {
-            # 'carrying_food': carrying_resource == 'f',  # 向后兼容
-            'carrying_resource': carrying_resource,  # 新的资源状态
+            # 'carrying_food': carrying_resource == 'f',  # Backward compatibility.
+            'carrying_resource': carrying_resource,  # Resource state.
             'carrying_resource_name': self.resource_types.get(carrying_resource, {}).get('name', 'none') if carrying_resource else 'none'
         }
 
     def update(self, env, actions):
-        print(f"DEBUG: 开始更新Foraging任务，处理{len(env.agent_meshes)}个智能体")
-        print(f"DEBUG: 当前动作列表: {list(actions.keys())}")
+        print(f"DEBUG: Updating Foraging task for {len(env.agent_meshes)} agents")
+        print(f"DEBUG: Current action list: {list(actions.keys())}")
         
-        # 新的显式动作系统 - 交互逻辑已在environment的pick_up/put_down方法中处理
-        # 这里只需要处理移动后的网格更新
+        # Explicit actions: environment.pick_up/put_down already handle interactions.
+        # Only update the grid after movement here.
         
         for name, agent_mesh in env.agent_meshes.items():
-            # 确保agent网格正确显示
+            # Ensure correct agent symbols in the grid.
             current_resource = self.resource_state[name]
             if current_resource is not None:
-                agent_mesh.shape[:, :] = 'A'  # 携带资源用大写A
+                agent_mesh.shape[:, :] = 'A'  # Uppercase A when carrying resources.
             else:
-                agent_mesh.shape[:, :] = 'a'  # 未携带资源用小写a
+                agent_mesh.shape[:, :] = 'a'  # Lowercase a when carrying nothing.
             
-            # 更新网格显示
+            # Update grid display.
             agent_mesh.place(env.grid, None)
             
-            print(f"DEBUG: 智能体{name}状态更新 - 携带资源: {current_resource}, 位置: {agent_mesh.pos}")
+            print(f"DEBUG: Agent {name} state updated - carried resource: {current_resource}, position: {agent_mesh.pos}")
         
-        # 🎯 新增: 在每个round结束时更新分数
+        # Update the score at the end of each round.
         self.update_score(env)
 
     def count_items_on_tables(self, env):
-        """统计所有table上的物品数量"""
+        """Count items on all tables."""
         item_counts = {}
         
-        # 检查所有mesh对象
+        # Inspect all mesh objects.
         for mesh in env.meshes:
             if (hasattr(mesh, 'terrain_type') and 
                 mesh.terrain_type == 'table' and 
                 hasattr(mesh, 'items')):
-                # 统计这个table上的所有物品
+                # Count all items on this table.
                 for item in mesh.items:
                     item_counts[item.item_type] = item_counts.get(item.item_type, 0) + item.quantity
         
-        print(f"DEBUG: Table上物品统计: {item_counts}")
+        print(f"DEBUG: Table item counts: {item_counts}")
         return item_counts
 
     def update_score(self, env):
-        """基于目标物品数量计算分数"""
+        """Calculate the score from target item quantities."""
         total_items = self.count_items_on_tables(env)
         
         new_score = 0
         for item_type, target_count in self.target_items.items():
             actual_count = total_items.get(item_type, 0)
-            # 🎯 只计算达到目标的数量，超出的不计分
+            # Count only quantities up to the targets; excess items earn no points.
             new_score += min(actual_count, target_count)
         
-        # 只在分数变化时更新
+        # Update only when the score changes.
         if new_score != self.score:
             old_score = self.score
             self.score = new_score
-            print(f"DEBUG: 🎯 分数更新 {old_score} -> {new_score} (目标: {self.target_items}, 实际: {total_items})")
+            print(f"DEBUG: 🎯 Score updated {old_score} -> {new_score} (targets: {self.target_items}, actual: {total_items})")
 
     def desc(self):
         return ('Target: You are in a maze where walls (W) blocks your way. '

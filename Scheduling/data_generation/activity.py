@@ -70,7 +70,7 @@ class Activity:
                         break
                 
                 if activity_type is None:
-                    print(f"警告: 未知的活动类型 '{activity_type_str}'，跳过此活动")
+                    print(f"Warning: Unknown activity type '{activity_type_str}'; skipping this activity")
                     continue
                     
                 activity = Activity(start_time, end_time, activity_type, description)
@@ -84,13 +84,13 @@ class Activity:
             return activities, activity_dict
             
         except FileNotFoundError:
-            print(f"错误: 文件 '{json_file_path}' 未找到")
+            print(f"Error: File '{json_file_path}' not found")
             return [], {activity_type: [] for activity_type in ActivityType}
         except json.JSONDecodeError:
-            print(f"错误: 文件 '{json_file_path}' 包含无效的JSON数据")
+            print(f"Error: File '{json_file_path}' contains invalid JSON")
             return [], {activity_type: [] for activity_type in ActivityType}
         except Exception as e:
-            print(f"错误: 加载活动时出现问题: {str(e)}")
+            print(f"Error loading activities: {str(e)}")
             return [], {activity_type: [] for activity_type in ActivityType}
 
     @staticmethod
@@ -99,6 +99,6 @@ class Activity:
             with open(json_file_path, 'w', encoding='utf-8') as file:
                 activities_data = [activity.__dict__ for activity in activities]
                 json.dump(activities_data, file, ensure_ascii=False, indent=4)
-            print(f"活动已成功保存到 '{json_file_path}'")
+            print(f"Activities saved to '{json_file_path}'")
         except Exception as e:
-            print(f"错误: 保存活动时出现问题: {str(e)}")
+            print(f"Error saving activities: {str(e)}")

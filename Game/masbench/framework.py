@@ -58,7 +58,7 @@ class MASFramework:
                   auto_clamp=False,
                   agent_view_memory=None,
                   agent_history_memory=None,
-                  # === 新增：记忆/协议/限频机制 ===
+                  # === Memory, protocol, and rate-limiting mechanisms ===
                   enable_structured_view_memory=False,
                   view_memory_k=5,
                   view_memory_max_lines=12,
@@ -68,19 +68,19 @@ class MASFramework:
                   single_message_per_round=False,
                   single_message_prompt_mode='basic',
                   ring_mode='angle_halves',
-                  # 协议V2
+                  # Protocol V2.
                   protocol_v2_enabled=False,
                   protocol_v2_auto=True,
                   ask_cooldown_rounds=2,
                   max_items_in_message=5,
                   max_tables_in_message=3,
-                  # 协议V2：自由位与header限长
+                  # Protocol V2: free-text portion and header length limits.
                   proto_v2_free_enable=False,
                   proto_v2_free_slot='C',
                   proto_v2_free_max=150,
                   proto_v2_header_max_len=0,
                   proto_v2_total_max_len=220,
-                  # Agent携带容量（覆盖）
+                  # Agent carrying capacity override.
                   agent_carrying_capacity=None,
                   mechanism_preset='base',
                   mechanism_raw_config=None):
@@ -160,24 +160,24 @@ class MASFramework:
                 'enable_inventory': True,
                 'carrying_capacity': carrying_capacity
             })
-            print(f"DEBUG: MASFramework.run_task - 启用增强库存: True, 携带容量: {carrying_capacity} (src={cap_src})")
+            print(f"DEBUG: MASFramework.run_task - enhanced inventory enabled: True, carrying capacity: {carrying_capacity} (src={cap_src})")
         except Exception as e:
-            print(f"WARNING: MASFramework.run_task - 解析自定义地图携带容量失败: {e}; 使用默认增强配置")
+            print(f"WARNING: MASFramework.run_task - failed to parse custom-map carrying capacity: {e}; using default enhanced configuration")
             agent_args.update({
                 'enable_inventory': True,
                 'carrying_capacity': 4
             })
 
-        # 配置记忆窗口（可由调用方覆盖）：视野历史、动作历史
+        # Configure view and action history windows; callers may override them.
         vm = 0 if agent_view_memory is None else int(agent_view_memory)
         hm = 1 if agent_history_memory is None else int(agent_history_memory)
         if base_no_mechanisms:
             vm = 0
             hm = 0
         agent_args.update({'view_memory': vm, 'history_memory': hm})
-        print(f"DEBUG: MASFramework.run_task - 记忆窗口: view_memory={vm}, history_memory={hm}")
+        print(f"DEBUG: MASFramework.run_task - memory windows: view_memory={vm}, history_memory={hm}")
 
-        # 新增：记忆/协议机制参数下发到 Agent
+        # Pass memory/protocol mechanism parameters to the agent.
         agent_args.update({
             'enable_structured_view_memory': effective_structured_view_memory,
             'view_memory_k': effective_view_memory_k,
@@ -186,10 +186,10 @@ class MASFramework:
             'mechanism_preset': mechanism_preset,
             'mechanism_raw_config': mechanism_raw_config,
         })
-        print(f"DEBUG: MASFramework.run_task - 结构化视野记忆={effective_structured_view_memory}, K={effective_view_memory_k}, max_lines={effective_view_memory_max_lines}")
-        print(f"DEBUG: MASFramework.run_task - 消息记忆={effective_message_memory}")
-        print(f"DEBUG: MASFramework.run_task - 协议V2: enabled={effective_protocol_v2_enabled}, auto={effective_protocol_v2_auto}, cooldown={effective_protocol_ask_cooldown_rounds}, max_items={effective_max_items_in_message}, max_tables={effective_max_tables_in_message}, total_max={effective_proto_v2_total_max_len}")
-        print(f"DEBUG: MASFramework.run_task - 单轮单发: enabled={effective_single_message_per_round}, prompt_mode={effective_single_message_prompt_mode}, ring_mode={effective_ring_mode}")
+        print(f"DEBUG: MASFramework.run_task - structured view memory={effective_structured_view_memory}, K={effective_view_memory_k}, max_lines={effective_view_memory_max_lines}")
+        print(f"DEBUG: MASFramework.run_task - message memory={effective_message_memory}")
+        print(f"DEBUG: MASFramework.run_task - Protocol V2: enabled={effective_protocol_v2_enabled}, auto={effective_protocol_v2_auto}, cooldown={effective_protocol_ask_cooldown_rounds}, max_items={effective_max_items_in_message}, max_tables={effective_max_tables_in_message}, total_max={effective_proto_v2_total_max_len}")
+        print(f"DEBUG: MASFramework.run_task - one message per round: enabled={effective_single_message_per_round}, prompt_mode={effective_single_message_prompt_mode}, ring_mode={effective_ring_mode}")
 
         try:
             preset_spec = get_preset(mechanism_preset)
@@ -210,7 +210,7 @@ class MASFramework:
             'height': height,
             'seed': seed,
             'view_size': view_size,
-            'communication_size': communication_size,  # 新增参数记录
+            'communication_size': communication_size,  # Record the additional parameter.
             'enhanced_inventory': True,
             'carrying_capacity': agent_args.get('carrying_capacity'),
             'mechanism_preset': mechanism_preset,
@@ -220,13 +220,13 @@ class MASFramework:
             'message_phase_enabled': effective_message_phase_enabled,
             'messages_enabled': effective_messages_enabled,
         }
-        # 新增：记录地图文件名（若提供）
+        # Record the map filename, if provided.
         try:
             import os as _os
             meta['map'] = _os.path.basename(str(custom_map_path)) if custom_map_path else None
         except Exception:
             meta['map'] = None
-        # 附加：自定义地图中的任务需求（便于与最终放置对照）
+        # Attach task requirements from the custom map for comparison with final deliveries.
         try:
             if isinstance(custom_map, dict):
                 task_cfg = custom_map.get('task')
@@ -235,13 +235,13 @@ class MASFramework:
         except Exception:
             pass
 
-        print(f"DEBUG: MASFramework.run_task - 参数设置: 观测距离={view_size}, 通信距离={communication_size}")
+        print(f"DEBUG: MASFramework.run_task - parameters: observation_range={view_size}, communication_range={communication_size}")
         logger_args = {"log_dir": log_dir, "meta": meta}
 
         # Prepare environment parameters
         env_args = {"task": task, "seed": seed, "max_round": max_round,
                     'width': width, 'height': height, 'view_size': view_size,
-                    'communication_size': communication_size,  # 新增参数传递
+                    'communication_size': communication_size,  # Pass the additional parameter.
                     'food_capacities': food_capacities, 'nest_capacities': nest_capacities,
                     'custom_map': custom_map,
                     'message_phase_enabled': effective_message_phase_enabled,
@@ -250,20 +250,20 @@ class MASFramework:
                     'message_phase_concurrency': message_phase_concurrency,
                     'explicit_interaction_enabled': explicit_interaction_enabled,
                     'auto_clamp': auto_clamp,
-                    # 新增：消息记忆与单轮单发
+                    # Message memory and one-message-per-round mode.
                     'enable_message_memory': effective_message_memory,
                     'message_memory_k_sent': effective_message_memory_k_sent,
                     'message_memory_k_recv': effective_message_memory_k_recv,
                     'single_message_per_round': effective_single_message_per_round,
                     'single_message_prompt_mode': effective_single_message_prompt_mode,
                     'ring_mode': effective_ring_mode,
-                    # 协议V2
+                    # Protocol V2.
                     'protocol_v2_enabled': effective_protocol_v2_enabled,
                     'protocol_v2_auto': effective_protocol_v2_auto,
                     'ask_cooldown_rounds': effective_protocol_ask_cooldown_rounds,
                     'max_items_in_message': effective_max_items_in_message,
                     'max_tables_in_message': effective_max_tables_in_message,
-                    # 协议V2自由位
+                    # Protocol V2 free text.
                     'proto_v2_free_enable': effective_proto_v2_free_enable,
                     'proto_v2_free_slot': effective_proto_v2_free_slot,
                     'proto_v2_free_max': effective_proto_v2_free_max,
@@ -315,7 +315,7 @@ class MASFramework:
                auto_clamp=False,
                agent_view_memory=None,
                agent_history_memory=None,
-               # === 新增：记忆/协议/限频机制 ===
+               # === Memory, protocol, and rate-limiting mechanisms ===
                enable_structured_view_memory=False,
                view_memory_k=5,
                view_memory_max_lines=12,
@@ -325,19 +325,19 @@ class MASFramework:
                single_message_per_round=False,
                single_message_prompt_mode='basic',
                ring_mode='angle_halves',
-               # 协议V2
+               # Protocol V2.
                protocol_v2_enabled=False,
                protocol_v2_auto=True,
                ask_cooldown_rounds=2,
                max_items_in_message=5,
                max_tables_in_message=3,
-               # 协议V2：自由位与header限长
+               # Protocol V2: free-text portion and header length limits.
                proto_v2_free_enable=False,
                proto_v2_free_slot='C',
                proto_v2_free_max=150,
                proto_v2_header_max_len=0,
                proto_v2_total_max_len=220,
-               # Agent携带容量（覆盖）
+               # Agent carrying capacity override.
                agent_carrying_capacity=None,
                mechanism_preset='base',
                mechanism_raw_config=None):
@@ -351,7 +351,7 @@ class MASFramework:
             'height': height,
             'seed': seed,
             'view_size': view_size,
-            'communication_size': communication_size,  # 新增参数传递
+            'communication_size': communication_size,  # Pass the additional parameter.
             'food_capacities': food_capacities,
             'nest_capacities': nest_capacities,
             'custom_map': custom_map,
@@ -364,7 +364,7 @@ class MASFramework:
             'auto_clamp': auto_clamp,
             'agent_view_memory': agent_view_memory,
             'agent_history_memory': agent_history_memory,
-            # 新增：记忆/协议/限频机制
+            # Memory, protocol, and rate-limiting mechanisms.
             'enable_structured_view_memory': enable_structured_view_memory,
             'view_memory_k': view_memory_k,
             'view_memory_max_lines': view_memory_max_lines,
@@ -374,13 +374,13 @@ class MASFramework:
             'single_message_per_round': single_message_per_round,
             'single_message_prompt_mode': single_message_prompt_mode,
             'ring_mode': ring_mode,
-            # 协议V2
+            # Protocol V2.
             'protocol_v2_enabled': protocol_v2_enabled,
             'protocol_v2_auto': protocol_v2_auto,
             'ask_cooldown_rounds': ask_cooldown_rounds,
             'max_items_in_message': max_items_in_message,
             'max_tables_in_message': max_tables_in_message,
-            # 协议V2 自由位参数
+            # Protocol V2 free-text parameters.
             'proto_v2_free_enable': proto_v2_free_enable,
             'proto_v2_free_slot': proto_v2_free_slot,
             'proto_v2_free_max': proto_v2_free_max,

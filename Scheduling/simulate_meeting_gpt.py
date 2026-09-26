@@ -217,7 +217,7 @@ def call_llm_stream(prompt: str, temperature: float = -1, enable_thinking: bool 
                         
                     if hasattr(chunk, 'usage') and chunk.usage:
                         usage_info = chunk.usage
-                        print(f"\n✅ 收到 Token 统计: {usage_info}")
+                        print(f"\n✅ Token usage received: {usage_info}")
                         continue
                         
                     delta = chunk.choices[0].delta
@@ -234,13 +234,13 @@ def call_llm_stream(prompt: str, temperature: float = -1, enable_thinking: bool 
                     if content:
 
                         if not result and final_reasoning:
-                            print("\n\n=== 思考结束，生成结果 (Content) ===\n")
+                            print("\n\n=== Reasoning complete; generating content ===\n")
                             
                         print(content, end="", flush=True)
                         result += content
                 if hasattr(chunk, 'usage') and chunk.usage:
                     usage_info = chunk.usage
-                    print(f"\n✅ 收到 Token 统计: {usage_info}")
+                    print(f"\n✅ Token usage received: {usage_info}")
             except Exception as e:
                 print(f"Error from LLM response: {e}")
                 continue
@@ -399,7 +399,7 @@ def call_llm_json_stream(prompt: str, temperature: float = -1, enable_thinking: 
                         
                     if hasattr(chunk, 'usage') and chunk.usage and chunk.usage.completion_tokens:
                         usage_info = chunk.usage
-                        print(f"\n✅ 收到 Token 统计: {usage_info}")
+                        print(f"\n✅ Token usage received: {usage_info}")
                         continue
                         
                     delta = chunk.choices[0].delta
@@ -416,13 +416,13 @@ def call_llm_json_stream(prompt: str, temperature: float = -1, enable_thinking: 
                     if content:
 
                         if not final_content and final_reasoning:
-                            print("\n\n=== 思考结束，生成结果 (Content) ===\n")
+                            print("\n\n=== Reasoning complete; generating content ===\n")
                             
                         print(content, end="", flush=True)
                         final_content += content
                 if hasattr(chunk, 'usage') and chunk.usage:
                     usage_info = chunk.usage
-                    print(f"\n✅ 收到 Token 统计: {usage_info}")
+                    print(f"\n✅ Token usage received: {usage_info}")
             except Exception as e:
                 print(f"Error parsing JSON from LLM response: {e}")
                 print(final_content)

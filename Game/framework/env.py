@@ -270,5 +270,5 @@ class Environment:
         pass
 
     async def message_phase(self):
-        """子类可覆盖：在每轮动作之后执行的消息阶段，具体顺序由环境钩子决定。"""
+        """Subclasses may override the message phase after each action round; environment hooks determine the order."""
         return None
