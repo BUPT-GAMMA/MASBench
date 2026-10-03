@@ -8,10 +8,11 @@ class ModelConfig:
     provider: str = 'OPENAI'
 
     def as_dict(self):
+        """Return metadata safe to serialize in experiment logs."""
         return {
             'model': self.model,
             'api_base': self.api_base,
-            'api_key': self.api_key,
+            'api_key': '[REDACTED]',
             'provider': getattr(self, 'provider', 'OPENAI')
         }
 

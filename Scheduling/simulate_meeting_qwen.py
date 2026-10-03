@@ -24,6 +24,26 @@ client = None
 api_key = ""
 base_url = ""
 model_name = ""
+thinking_override: bool | None = None
+max_output_tokens: int | None = None
+
+
+def _request_options(enable_thinking: bool, *, json_output: bool = False) -> dict:
+    """Preserve experiment defaults while allowing bounded smoke-test calls."""
+    thinking = enable_thinking if thinking_override is None else thinking_override
+    options = {}
+    if model_name.startswith(("qwen", "deepseek")):
+        if thinking or thinking_override is not None:
+            options["extra_body"] = {"enable_thinking": thinking}
+    elif thinking and model_name.startswith("gpt"):
+        options["extra_body"] = {"reasoning_effort": "high"}
+    if json_output and not (
+        thinking and model_name.startswith(("qwen", "deepseek", "gpt"))
+    ):
+        options["response_format"] = {"type": "json_object"}
+    if max_output_tokens is not None:
+        options["max_tokens"] = max_output_tokens
+    return options
 
 
 def _load_dotenv_file(path: str) -> dict[str, str]:
@@ -148,11 +168,7 @@ def ensure_logs_dir(base_dir: str) -> str:
 def call_llm(prompt: str, enable_thinking: bool = False, **meta) -> str:
     for _ in range(3):
         try:
-            kwargs = {}
-            if enable_thinking and (model_name.startswith("qwen") or model_name.startswith("deepseek")):
-                kwargs["extra_body"] = {"enable_thinking": True}
-            if enable_thinking and model_name.startswith("gpt"):
-                kwargs["extra_body"] = {"reasoning_effort": "high"}
+            kwargs = _request_options(enable_thinking)
             response = client.chat.completions.create(
                 model=model_name,
                 messages=[{"role": "user", "content": prompt}],
@@ -190,11 +206,7 @@ def call_llm_stream(prompt: str, temperature: float = -1, enable_thinking: bool 
     """Call LLM and parse a JSON object from response."""
     for _ in range(5):
         try:
-            kwargs = {}
-            if enable_thinking and (model_name.startswith("qwen") or model_name.startswith("deepseek")):
-                kwargs["extra_body"] = {"enable_thinking": True}
-            if enable_thinking and model_name.startswith("gpt"):
-                kwargs["extra_body"] = {"reasoning_effort": "high"}
+            kwargs = _request_options(enable_thinking)
             if temperature != -1:
                 kwargs["temperature"] = temperature
             
@@ -297,15 +309,9 @@ def call_llm_stream(prompt: str, temperature: float = -1, enable_thinking: bool 
 def call_llm_json(prompt: str, temperature: float = -1, enable_thinking: bool = False, **meta) -> dict:
     for _ in range(5):
         try:
-            kwargs = {}
+            kwargs = _request_options(enable_thinking, json_output=True)
             if temperature != -1:
                 kwargs["temperature"] = temperature
-            if enable_thinking and (model_name.startswith("qwen") or model_name.startswith("deepseek")):
-                kwargs["extra_body"] = {"enable_thinking": True}
-            elif enable_thinking and model_name.startswith("gpt"):
-                kwargs["extra_body"] = {"reasoning_effort": "high"}
-            else:
-                kwargs["response_format"] = {"type": "json_object"}
             
             response = client.chat.completions.create(
                 model=model_name,
@@ -368,15 +374,9 @@ def call_llm_json_stream(prompt: str, temperature: float = -1, enable_thinking: 
     """Call LLM and parse a JSON object from response."""
     for _ in range(5):
         try:
-            kwargs = {}
+            kwargs = _request_options(enable_thinking, json_output=True)
             if temperature != -1:
                 kwargs["temperature"] = temperature
-            if enable_thinking and (model_name.startswith("qwen") or model_name.startswith("deepseek")):
-                kwargs["extra_body"] = {"enable_thinking": True}
-            elif enable_thinking and model_name.startswith("gpt"):
-                kwargs["extra_body"] = {"reasoning_effort": "high"}
-            else:
-                kwargs["response_format"] = {"type": "json_object"}
             
             response = client.chat.completions.create(
                 model=model_name,
@@ -1836,6 +1836,8 @@ class Orchestrator:
             "style": self.style,
             "use_memory": self.use_memory,
             "model": model_name,
+            "thinking_override": thinking_override,
+            "max_output_tokens": max_output_tokens,
             "schedule_dir": self.schedule_dir,
             "log_file": self.log_file_path,
             "start_time": self.run_start_time,
@@ -2037,12 +2039,24 @@ def main():
         default="qwen-plus-2025-09-11",
         help="LLM model to use.",
     )
+    parser.add_argument(
+        "--thinking", choices=["auto", "true", "false"], default="auto",
+        help="Override thinking for Qwen-compatible calls; auto preserves experiment defaults.",
+    )
+    parser.add_argument(
+        "--max-tokens", type=int, default=None,
+        help="Optional per-response token limit; unset preserves the provider default.",
+    )
     args = parser.parse_args()
+    if args.max_tokens is not None and args.max_tokens <= 0:
+        parser.error("--max-tokens must be positive")
 
     style = "protocol" if args.protocol == "true" else "free"
     use_memory = args.memory == "true"
-    global model_name, client, base_url, api_key
+    global model_name, client, base_url, api_key, thinking_override, max_output_tokens
     model_name = args.model
+    thinking_override = None if args.thinking == "auto" else args.thinking == "true"
+    max_output_tokens = args.max_tokens
     mode = args.mode
     env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
     dotenv_vars = _load_dotenv_file(env_path)

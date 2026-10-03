@@ -1,84 +1,110 @@
-# Asymmetric MAS Benchmark: Embodied Grid-World
+<div align="center">
 
-This repository contains the embodied grid-world benchmark used to evaluate
-communication, memory, routing, and protocol mechanisms for multi-agent
-resource-coordination tasks.
+# MASBench · Game
 
-The public release is intentionally small: it keeps the runnable benchmark,
-the mechanism extension interface, our `stable_fair` reference method,
-selected maps, and token-aware aggregation. Raw logs, generated figures,
-intermediate map selection files, and local planning notes are excluded.
+**Local observations. Resource collection. Coordinated delivery.**
+
+[Main README](../README.md) · [Reasoning](../Reasoning/README.md) · [Scheduling](../Scheduling/README.md)
+
+</div>
+
+<p align="center">
+  <img src="../docs/assets/game.png" alt="Game task: agents with separate local views exchange information about resources and delivery locations" width="340">
+</p>
+
+## Task and Maps
+
+Agents explore a grid world, collect resources, and deliver them to warehouses with resource-specific quotas. Each agent observes a local window and can carry only one resource type at a time, subject to capacity limits. Messages help agents coordinate across their separate views.
+
+This task evaluates **memory**, **routing**, and **protocol**. The release includes **100 maps** in `custom_map/`: 50 simple 15×15 maps and 50 complex 18×18 maps. Each map has a text authoring format and a JSON runtime format.
+
+Original map data and source code, including map conversion helpers, are licensed under [MIT](../LICENSE). Copyright (c) 2026 Qizhi Chu.
 
 ## Setup
 
+Activate the shared environment from the [main installation guide](../README.md#1-install). From the repository root:
+
 ```bash
-conda env create -f environment.yml
-conda activate llm-mas-bench
+cd Game
 cp .env.example .env
 ```
 
-Edit `.env` with your provider credentials. OpenAI-compatible providers use:
+Edit `.env`:
 
-```bash
-<PROVIDER>_OPENAI_API_KEY=...
-<PROVIDER>_OPENAI_BASE=...
+```dotenv
+QWEN_OPENAI_API_KEY=your_api_key
+QWEN_OPENAI_BASE=https://your-openai-compatible-endpoint/v1
 ```
 
-For example, `QWEN_OPENAI_API_KEY` and `QWEN_OPENAI_BASE` are used when
-`--provider QWEN` is passed to `eval.py`.
+`--provider QWEN` selects this variable prefix; model IDs are passed to the endpoint unchanged. Environment variables override `.env`. All commands below run inside `Game/`.
 
 ## Run One Map
 
-Run all six `stable_fair` settings on one map:
-
 ```bash
-bash run_evaluation_stable_fair.sh \
-  custom_map/15x15_comm_v2.json \
-  QWEN \
-  qwen-plus
+CUSTOM_MAP_PATH=custom_map/15x15_v1.json MECHANISM_PRESET=base \
+python eval.py \
+  --provider QWEN \
+  --model qwen-plus \
+  --max_round 2
 ```
 
-The settings are:
+This runs two environment rounds. Each round can make several API calls for agent decisions and communication. A two-round smoke test can finish with a score of zero; the purpose is to verify execution and logging.
 
-- `base`
-- `memory_only`
-- `all_random`
-- `gate_llm`
-- `protocol_all_random`
-- `protocol_gate_llm`
+Results are written to `.preset_logs/<timestamp>_<map>_<preset>_<model>_viewjson/`. Inspect the `agent_log_*.json`, `game_log_*.json`, and `meta_log.json` files for model responses, trajectory, configuration, and scores.
 
-To run only selected settings:
+For the default **50-round** budget, omit `--max_round 2`. Set `CUSTOM_MAP_PATH` to choose another map; invalid paths raise an error.
+
+## Compare Mechanisms
+
+Select one of the registered presets through `MECHANISM_PRESET`:
+
+| Setting | Preset |
+| :--- | :--- |
+| Base | `base` |
+| Memory only | `stable_fair_memory_only` |
+| Memory + random routing | `stable_fair_all_random` |
+| Memory + gated routing | `stable_fair_gate_llm` |
+| Memory + protocol + random routing | `stable_fair_protocol_all_random` |
+| Memory + protocol + gated routing | `stable_fair_protocol_gate_llm` |
+
+For example:
 
 ```bash
-SETTINGS=base,protocol_gate_llm \
-bash run_evaluation_stable_fair.sh custom_map/15x15_comm_v2.json QWEN qwen-plus
+CUSTOM_MAP_PATH=custom_map/15x15_v1.json \
+MECHANISM_PRESET=stable_fair_protocol_gate_llm \
+python eval.py --provider QWEN --model qwen-plus
 ```
 
-## Run Multiple Models Or Maps
+<details>
+<summary>Batch runs across settings, models, and maps</summary>
 
-Run one map across provider/model pairs:
+Run all six settings on one map:
 
 ```bash
-MODEL_PROVIDER_PAIRS="QWEN:qwen-plus API_YI:gemini-2.5-flash-lite" \
-bash run_all_model_stable_fair.sh custom_map/15x15_comm_v2.json
+PYTHON_BIN="$(command -v python)" \
+bash run_evaluation_stable_fair.sh custom_map/15x15_v1.json QWEN qwen-plus
 ```
 
-Run multiple maps explicitly:
+Run selected settings:
 
 ```bash
-MODEL_PROVIDER_PAIRS="QWEN:qwen-plus" \
+PYTHON_BIN="$(command -v python)" SETTINGS=base,protocol_gate_llm \
+bash run_evaluation_stable_fair.sh custom_map/15x15_v1.json QWEN qwen-plus
+```
+
+Run multiple maps with explicitly chosen models:
+
+```bash
+PYTHON_BIN="$(command -v python)" MODEL_PROVIDER_PAIRS="QWEN:qwen-plus" \
 bash run_all_stable_fair.sh \
-  custom_map/15x15_comm_v2.json \
-  custom_map/18x18_comm_v1.json
+  custom_map/15x15_v1.json custom_map/18x18_v1.json
 ```
 
-By default, batch runs execute immediately. Set `USE_AT=1` to submit jobs with
-the system `at` scheduler.
+Add provider/model pairs separated by spaces, configuring credentials for each provider prefix. Batch runs execute immediately by default; `USE_AT=1` uses the system `at` scheduler. Set `PYTHON_BIN` to the active environment's absolute Python path.
 
-## Aggregate Results
+</details>
 
-Scan log directories and write the by-map summary plus final model/setting
-pivot table:
+## Summarize Results
 
 ```bash
 python summarize_results.py \
@@ -87,53 +113,35 @@ python summarize_results.py \
   --final-out analysis/model_base_mode_table_with_tokens.csv
 ```
 
-To also write map-size-specific outputs:
+The summarizer excludes runs with a round budget below 50 by default. Add `--min-max-round 0` to inspect smoke-test results; omit that flag for full benchmark aggregation. Add `--split-map-size` for separate map-size summaries. `--scan` takes the parent directory containing runs, not an individual run directory.
 
-```bash
-python summarize_results.py \
-  --scan .preset_logs \
-  --split-map-size
-```
+## Replay a Run
 
-Split outputs are written to `results/by_map_size_with_tokens/` by default.
-
-## Replay Logs
-
-View a run with the richer terminal replay:
+Replay dependencies are included in the shared requirements. Replace `<run_dir>` with an actual run directory:
 
 ```bash
 python replay_interactive_latex.py .preset_logs/<run_dir>
 ```
 
-Use the right and left arrow keys to move between rounds. Add `--show-views`
-to include per-agent local observations when available.
-
-Render the same replay as an MP4:
+Use the left/right arrow keys to navigate rounds. Add `--show-views` for per-agent observations. To export video:
 
 ```bash
 python replay_interactive_latex.py .preset_logs/<run_dir> \
-  --export-video \
-  --video-file results/replays/example.mp4 \
-  --fps 2
+  --export-video --video-file results/replays/example.mp4 --fps 2
 ```
 
-For prompt/response inspection by agent:
+<details>
+<summary>Example 15×15 map from the manuscript</summary>
 
-```bash
-python analysis_response.py --log .preset_logs/<run_dir>/agent_log_<timestamp>.json
-```
+<p align="center">
+  <img src="../docs/assets/game-map.png" alt="A 15 by 15 resource-coordination map from the MASBench manuscript" width="540">
+</p>
 
-## Implement Your Method
+</details>
 
-Mechanisms are extension points. To add a method, create a new file under
-`masbench/mechanisms/` and implement the three interfaces from
-`masbench/mechanisms/base.py`:
+## Add a Mechanism
 
-- `MemoryMechanism`
-- `RoutingMechanism`
-- `ProtocolMechanism`
-
-Then register one or more presets in `masbench/mechanisms/registry.py`:
+Implement `MemoryMechanism`, `RoutingMechanism`, and/or `ProtocolMechanism` from `masbench/mechanisms/base.py`, then register the combination in `masbench/mechanisms/registry.py`. The reference implementation is `masbench/mechanisms/stable_fair.py`.
 
 ```python
 register_preset(
@@ -145,39 +153,6 @@ register_preset(
 )
 ```
 
-Run the benchmark with:
+Run it with `MECHANISM_PRESET=my_method`. To author new maps, use the conversion helpers in `custom_map/`; see their `--help` options.
 
-```bash
-MECHANISM_PRESET=my_method python eval.py --provider QWEN --model qwen-plus
-```
-
-Our reference implementation is `masbench/mechanisms/stable_fair.py`; its
-registered presets are `stable_fair_memory_only`, `stable_fair_all_random`,
-`stable_fair_gate_llm`, `stable_fair_protocol_all_random`, and
-`stable_fair_protocol_gate_llm`.
-
-## Maps
-
-Maps live in `custom_map/`. Each map has a `.txt` authoring format and a `.json`
-runtime format. The conversion helpers are:
-
-```bash
-python custom_map/convert_round_1.py -i custom_map/example.txt -o custom_map/example.txt
-python custom_map/convert_round_2.py -i custom_map/example.txt -o custom_map/example.json
-```
-
-## Repository Layout
-
-- `eval.py`: single-run benchmark entry point
-- `masbench/`: environment, task, mechanism, logging, and token utilities
-- `framework/`: LLM wrapper and agent framework code
-- `custom_map/`: selected maps and map conversion helpers
-- `masbench/mechanisms/base.py`: extension interfaces
-- `masbench/mechanisms/registry.py`: preset registry
-- `masbench/mechanisms/stable_fair.py`: reference method implementation
-- `summarize_results.py`: end-to-end result summarizer
-- `replay_log.py`: round-by-round log replay and animation export
-- `replay_interactive_latex.py`: richer run replay and MP4 export
-- `analysis_response.py`: prompt/response viewer for agent logs
-
-Generated logs and local artifacts are ignored by Git.
+The shared installation supports OpenAI-compatible endpoints and includes `google-genai` for native Gemini calls. Native Gemini (`--provider GEMINI`) uses `GEMINI_API_KEY`; Gemini models served by a compatible endpoint use that endpoint's normal provider prefix.

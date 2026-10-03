@@ -40,30 +40,30 @@ def extract_answers_from_log(log_path: str) -> List[Dict]:
     with open(log_path, 'r', encoding='utf-8') as f:
         content = f.read()
 
-    pattern = r'<A>(.*?)</A>'
-    answers = re.findall(pattern, content, re.DOTALL)
-
-    sample_pattern = r'--- Sample (\d+)/(\d+) ---'
-    samples = re.finditer(sample_pattern, content)
-    _ = samples
-
-    difficulty_pattern = r'Difficulty\s*:\s*(\w+)'
-    difficulties = re.findall(difficulty_pattern, content)
+    # Discard the run header, which describes the stopping rule with a bare
+    # <A> tag. Parse each sample independently to keep its difficulty label.
+    sections = re.split(r"^--- Sample \d+/\d+ ---[ \t]*$", content, flags=re.MULTILINE)
+    sample_sections = sections[1:] if len(sections) > 1 else sections
+    pattern = re.compile(r'<A>((?:(?!<A>|</A>).)*)</A>', re.DOTALL)
 
     results = []
-    for idx, answer in enumerate(answers):
-        answer = answer.strip()
-        token_count = count_tokens_approximate(answer)
-
-        result = {
-            'answer_index': idx + 1,
-            'answer': answer,
-            'token_count': token_count,
-            'char_count': len(answer),
-            'word_count': len(answer.split()),
-            'difficulty': difficulties[idx] if idx < len(difficulties) else 'unknown'
-        }
-        results.append(result)
+    for section in sample_sections:
+        difficulty = re.search(r'^Difficulty\s*:\s*(\w+)', section, re.MULTILINE)
+        # Restrict modern logs to the conversation, excluding questions and
+        # summary text that may themselves mention answer tags.
+        _, marker, conversation = section.partition('Conversation:\n')
+        if marker:
+            section = conversation.split('\nFinal extracted answer:', 1)[0]
+        for match in pattern.finditer(section):
+            answer = match.group(1).strip()
+            results.append({
+                'answer_index': len(results) + 1,
+                'answer': answer,
+                'token_count': count_tokens_approximate(answer),
+                'char_count': len(answer),
+                'word_count': len(answer.split()),
+                'difficulty': difficulty.group(1) if difficulty else 'unknown',
+            })
 
     return results
 

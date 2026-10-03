@@ -18,7 +18,7 @@ fi
 # Space-separated PROVIDER:model pairs.
 # Example:
 #   MODEL_PROVIDER_PAIRS="QWEN:qwen-plus API_YI:gemini-2.5-flash-lite" \
-#     bash run_all_model_stable_fair.sh custom_map/15x15_comm_v2.json
+#     bash run_all_model_stable_fair.sh custom_map/15x15_v1.json
 MODEL_PROVIDER_PAIRS="${MODEL_PROVIDER_PAIRS:-QWEN:qwen-plus}"
 RUN_IN_TMUX="${RUN_IN_TMUX:-1}"
 MODEL_DELAY_SECONDS="${MODEL_DELAY_SECONDS:-0}"

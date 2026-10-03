@@ -75,7 +75,7 @@ if __name__ == '__main__':
     log_suffix = f"{MODEL}_view{VIEW_SIZE}" if VIEW_SIZE is not None else f"{MODEL}_viewjson"
 
     # Custom map path (empty uses a default random task).
-    CUSTOM_MAP_PATH = os.getenv('CUSTOM_MAP_PATH', os.path.join(ROOT_DIR, '18x18_map', '18x18_v1.json'))
+    CUSTOM_MAP_PATH = os.getenv('CUSTOM_MAP_PATH', os.path.join(ROOT_DIR, 'custom_map', '18x18_v1.json'))
 
     # Agent memory windows (environment variables allow quick checks).
     AGENT_VIEW_MEMORY = os.getenv('AGENT_VIEW_MEMORY')
@@ -161,9 +161,8 @@ if __name__ == '__main__':
     if CUSTOM_MAP_PATH:
         try:
             custom_map = load_custom_map(CUSTOM_MAP_PATH)
-        except Exception as e:
-            print(f"ERROR: [EVAL] Failed to load custom map: {e}")
-            custom_map = None
+        except (OSError, ValueError) as e:
+            raise RuntimeError(f"Failed to load custom map: {CUSTOM_MAP_PATH}") from e
 
     for task in TASKS:
         for seed in SEEDS:

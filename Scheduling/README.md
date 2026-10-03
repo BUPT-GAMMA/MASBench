@@ -1,191 +1,147 @@
-# Asymmetric MAS Time Scheduling Benchmark
+<div align="center">
 
-This directory is a minimal release for the meeting-scheduling task. It contains scripts for generating scenarios, running LLM negotiation experiments, and summarizing results.
+# MASBench · Scheduling
 
-Run commands from this directory:
+**Private calendars. Shared constraints. A meeting everyone can attend.**
+
+[Main README](../README.md) · [Reasoning](../Reasoning/README.md) · [Game](../Game/README.md)
+
+</div>
+
+<p align="center">
+  <img src="../docs/assets/scheduling.png" alt="Scheduling task: agents with private calendars exchange proposals and votes to agree on a meeting window" width="370">
+</p>
+
+## Task and Data
+
+Five agents negotiate a continuous **20-minute meeting** while each sees only its own calendar. Calendars span five days at 10-minute granularity. The task compares **memory** and **protocol** settings.
+
+The release includes **200 scenarios** in `meeting/minutes_10/5days/`:
+
+| Split | Feasible meeting windows | Scenarios |
+| :--- | :--- | ---: |
+| Simple | 4 or 5 | 100 |
+| Complex | 2 or 3 | 100 |
+
+A scenario directory, such as `meeting/minutes_10/5days/4/1/`, contains member schedules, metadata, and the reference solutions in `task_plans`. JSON files are sufficient for evaluation; Excel copies are optional.
+
+Original scenario data and source code are licensed under [MIT](../LICENSE). Copyright (c) 2026 Qizhi Chu.
+
+## Setup
+
+Activate the shared environment from the [main installation guide](../README.md#1-install). From the repository root:
 
 ```bash
-cd time
+cd Scheduling
+cp .env.example .env
 ```
 
-## Environment
+Edit `.env`:
 
-Use the existing `llm-mas-bench` environment. No separate Python environment is required for this directory.
-
-```bash
-conda activate llm-mas-bench
-```
-
-`run_meeting.sh` also needs `tmux`. `run_all.sh` needs `at`/`atd`.
-
-## API Keys
-
-Create a local file named `.env` under `time_new/`. Do not commit it.
-
-The API keys do not need to be the same as the authors' keys. Use your own OpenAI-compatible keys and base URLs. The provider names below are only labels used by the scripts to decide which pair of environment variables to read.
-
-```bash
-QWEN_OPENAI_API_KEY=your_key_here
+```dotenv
+QWEN_OPENAI_API_KEY=your_api_key
 QWEN_OPENAI_BASE=https://your-openai-compatible-endpoint/v1
-
-API_YI_OPENAI_API_KEY=your_key_here
-API_YI_OPENAI_BASE=https://your-openai-compatible-endpoint/v1
-
-SUNAPI_OPENAI_API_KEY=your_key_here
-SUNAPI_OPENAI_BASE=https://your-openai-compatible-endpoint/v1
 ```
 
-Provider names map to these prefixes:
+`--provider qwen` selects the `QWEN_*` variables. Use `--provider api_yi` for `API_YI_*`, or another prefix supported by your configuration. Environment variables override `.env`. All commands below run inside `Scheduling/`.
 
-- `qwen`, `dashscope`, `aliyun`, `QWEN` -> `QWEN_*`
-- `api_yi`, `apiyi`, `api-yi`, `API_YI` -> `API_YI_*`
-- `sunapi`, `sun_api`, `sun-api`, `SUNAPI` -> `SUNAPI_*`
+## Run One Scenario
 
-When running an experiment, pass the matching provider name with `--provider`. For example, `--provider qwen` reads `QWEN_OPENAI_API_KEY` and `QWEN_OPENAI_BASE`; `--provider API_YI` reads `API_YI_OPENAI_API_KEY` and `API_YI_OPENAI_BASE`.
-
-You only need to fill in the provider entries that you actually use. Environment variables with the same names also work and take priority over `.env`.
-
-## Data Location
-
-Generated data is written under:
-
-```text
-meeting/minutes_<minutes_unit>/<days>days/<candidate_num>/<scenario_id>/
-```
-
-For example:
-
-```text
-meeting/minutes_10/5days/4/1/
-```
-
-Each scenario directory contains:
-
-- `Member*_original_schedule.json`
-- `Member*_final_schedule.json`
-- `Member*_info.json`
-- `statistics.json`
-- `task_plans`
-
-The repository does not include generated data by default.
-
-## Generate Data
-
-Recommended batch generator:
+Start with a short free-form run without memory initialization:
 
 ```bash
-python3 data_generation/bulk_generate_minutes_generator.py \
-  --days 5 \
-  --minutes-unit 10 \
-  --num-agents 5 \
-  --meeting-duration 20 \
-  --delete-candidates \
-  --candidate-num 4 \
-  --target-count 10 \
-  --no-excel \
-  --seed 42
-```
-
-This creates 10 scenarios like:
-
-```text
-meeting/minutes_10/5days/4/1
-...
-meeting/minutes_10/5days/4/10
-```
-
-Common generation parameters:
-
-| Parameter | Meaning |
-| --- | --- |
-| `--days` | Number of days in each schedule. |
-| `--minutes-unit` | Time-slot size in minutes. Must divide 60, e.g. `5`, `10`, `15`, `30`. |
-| `--num-agents` | Number of agents/members. |
-| `--meeting-duration` | Required meeting length in minutes. |
-| `--candidate-num` | Desired number of feasible meeting solutions. This also appears in the output path. |
-| `--target-count` | Number of scenarios to keep. |
-| `--delete-candidates` | Edit schedules so each kept scenario has exactly `candidate-num` solutions. |
-| `--busy-ratios` | Candidate busy ratios, comma-separated, e.g. `0.85,0.8,0.75`. |
-| `--free-ratio-target` | How aggressively busy slots are removed inside target tag windows. |
-| `--free-ratio-other` | How aggressively busy slots are removed outside target tag windows. |
-| `--target-day` | Fix the shared target day, e.g. `1`; default is random. |
-| `--target-segment` | Fix target segment: `morning`, `afternoon`, or `evening`; default is random. |
-| `--seed` | Random seed. |
-| `--output-dir` | Output root. Default is the current `time_new/` directory. |
-| `--no-excel` | Save JSON only. Omit this flag if Excel files are needed. |
-
-For one scenario, use:
-
-```bash
-python3 data_generation/tagged_data_generator.py \
-  --days 5 \
-  --minutes-unit 10 \
-  --num-agents 5 \
-  --meeting-duration 20 \
-  --delete-candidates \
-  --candidate-num 4 \
-  --no-excel \
-  --seed 42
-```
-
-## Run Experiments
-
-Run one model directly:
-
-```bash
-python3 simulate_meeting_qwen.py \
+python simulate_meeting_qwen.py \
   --scenario-dir meeting/minutes_10/5days/4/1 \
-  --t 20 \
-  --max-rounds 5 \
-  --conversion 1 \
-  --model qwen-plus-2025-09-11 \
+  --model qwen-plus \
   --provider qwen \
-  --memory true \
-  --protocol false
+  --t 20 \
+  --max-rounds 2 \
+  --memory false \
+  --protocol false \
+  --thinking false \
+  --max-tokens 1024
 ```
 
-Run all configured models with tmux:
+`--thinking false` disables extended thinking for this smoke test; `--max-tokens 1024` caps each response. These Qwen-runner options are optional: omitting them preserves the original experiment behavior.
+
+Outputs are stored under `logs/meeting/<timestamp>_<model>/`:
+
+- `log.txt`: agent dialogue and leader decisions.
+- `meta.json`: configuration, token usage, completion status, and reference evaluation.
+
+Check `evaluation.status` in `meta.json`: `ok` indicates that the selected time matches a reference solution. `completed` only records the leader's declaration and does not by itself establish correctness. A run can execute correctly but fail to find a feasible slot within a short budget.
+
+## Compare Mechanisms
+
+| Setting | Flags |
+| :--- | :--- |
+| Base | `--memory false --protocol false` |
+| Memory | `--memory true --protocol false` |
+| Memory + Protocol | `--memory true --protocol true` |
+
+For example, run memory and protocol with a larger budget:
 
 ```bash
-bash run_meeting.sh meeting/minutes_10/5days/4/1 meeting no
+python simulate_meeting_qwen.py \
+  --scenario-dir meeting/minutes_10/5days/4/1 \
+  --model qwen-plus --provider qwen \
+  --t 20 --max-rounds 5 \
+  --memory true --protocol true --mode serial
 ```
 
-`run_meeting.sh` usage:
+Memory initialization makes additional calls for each agent and day. `--mode serial` lowers initialization concurrency; `--mode parallel` can be faster if your provider permits it. The mode flag controls memory initialization.
 
-```text
-bash run_meeting.sh <SCENARIO_DIR> [SESSION_PREFIX] [ATTACH_MODE:auto|yes|no] [SETTING_MODE:single|all]
-```
+Use the corresponding script for each model family:
 
-- `single` runs `memory=true, protocol=false` for each model. This is the default.
-- `all` runs three settings: `memory=false/protocol=false`, `memory=true/protocol=false`, and `memory=true/protocol=true`.
+| Model family | Script |
+| :--- | :--- |
+| Qwen | `simulate_meeting_qwen.py` |
+| DeepSeek | `simulate_meeting_deepseek.py` |
+| Gemini | `simulate_meeting_gemini.py` |
+| GPT | `simulate_meeting_gpt.py` |
 
-Example:
+Each script accepts `--model` and `--provider`. Model availability and parameter support depend on the endpoint.
+
+<details>
+<summary>Batch experiments with tmux</summary>
+
+Edit the model/provider mappings in `run_meeting.sh` to match your available models and credential prefixes, then run:
 
 ```bash
 bash run_meeting.sh meeting/minutes_10/5days/4/1 meeting no all
 ```
 
-Run the predefined batch list after generating scenarios `1..10`:
+The last argument selects `single` (memory only) or `all` (all three settings). The script needs `tmux`. `bash run_all.sh` schedules the predefined scenario list using `at`/`atd`.
 
-```bash
-bash run_all.sh
-```
-
-Experiment logs are written under:
-
-```text
-logs/meeting/
-```
+</details>
 
 ## Summarize Results
 
-After experiments finish:
-
 ```bash
-python3 summarize_results.py \
+python summarize_results.py \
   --logs-root logs/meeting \
   --output result/meeting_summary.csv \
   --raw-output result/meeting_runs.csv
 ```
 
-Summary files are written under `result/`.
+Keep smoke-test outputs separate from full experiment logs when computing benchmark scores.
+
+## Generate New Scenarios
+
+Generation is optional; the released scenarios are ready to use. Write new data to a separate directory:
+
+```bash
+python data_generation/bulk_generate_minutes_generator.py \
+  --days 5 --minutes-unit 10 --num-agents 5 \
+  --meeting-duration 20 --delete-candidates --candidate-num 4 \
+  --target-count 10 --output-dir generated_scenarios \
+  --no-excel --seed 42
+```
+
+This writes scenarios below:
+
+```text
+generated_scenarios/meeting/minutes_10/5days/4/
+```
+
+Change `--candidate-num` to control the number of feasible windows. Omit `--no-excel` to export Excel files using the dependencies included in the shared requirements. Run the generator with `--help` for additional controls.

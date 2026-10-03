@@ -1,2 +1,38 @@
 __pycache__/
 *.py[cod]
+
+# Local credentials (keep distributable templates).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local environments and editor files.
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/
+
+# Experiment output; released datasets remain tracked.
+**/logs/
+**/results/
+**/result/
+**/.preset_logs/
+**/.scheduler_logs/
+Game/analysis/
+Game/txt_logs/
+Scheduling/generated_scenarios/
+*.log
+
+# LaTeX build artifacts.
+*.aux
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.listing
+
+# Private working notes and local review material.
+/.local/
