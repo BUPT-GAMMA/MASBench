@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W.a......W.sw..saW
+W.w.T.w..W...T...W
+W........W.S.....W
+W......S......Ss.W
+W.s.WWS..W..WW...W
+W....s...W....w..W
+W......sTWw......W
+W.WWW.WWW.WWW.WW.W
+W.w.....aW..s....W
+W..w.....W.....S.W
+W..SWW...W..WW...W
+W.s..............W
+W...T....W...T.w.W
+W.aS..s..W..S...aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(14,15)=32
+table_caps(14,15)=wood:24,sand:4,stone:4
+
+pos(5,15)=32
+table_caps(5,15)=wood:4,sand:24,stone:4
+
+pos(14,4)=32
+table_caps(14,4)=wood:4,sand:4,stone:24
+
+pos(5,4)=40
+table_caps(5,4)=wood:16,sand:20,stone:4
+
+pos(9,10)=20
+table_caps(9,10)=wood:4,sand:8,stone:8
+
+pos(16,16)=4
+pos(3,5)=4
+pos(8,10)=4
+pos(13,8)=4
+pos(16,13)=4
+pos(3,12)=4
+pos(7,3)=4
+pos(12,16)=4
+pos(6,11)=4
+pos(3,15)=4
+pos(16,4)=4
+pos(11,10)=4
+pos(4,7)=4
+pos(13,16)=4
+pos(7,15)=4
+pos(15,11)=4
+pos(3,8)=4
+pos(15,13)=4
+pos(4,6)=4
+pos(8,13)=4
+pos(13,3)=4
+pos(12,14)=4
+pos(7,12)=4
+pos(16,7)=4
+pos(4,3)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v42
+objective: A hub-and-window layout forces useful table-capacity facts to cross room boundaries.
+scoring:
+    wood: 32
+    sand: 36
+    stone: 32

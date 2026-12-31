@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+W.....sw...s...a.W
+Wa.ST........T.s.W
+W.w..WW....WW..w.W
+W....WS...S.W....W
+W.w...w.WW.S..w..W
+W..s......w......W
+W...WW.s.a.......W
+W.......T...WW...W
+W.............ws.W
+W.S.....WW....s..W
+W............S...W
+W.s.WW.....WW....W
+W...T........T...W
+Wa....S....w..Sa.W
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(5,15)=32
+table_caps(5,15)=wood:4,sand:24,stone:4
+
+pos(14,15)=32
+table_caps(14,15)=wood:24,sand:4,stone:4
+
+pos(5,4)=32
+table_caps(5,4)=wood:4,sand:4,stone:24
+
+pos(14,4)=40
+table_caps(14,4)=wood:20,sand:16,stone:4
+
+pos(9,9)=20
+table_caps(9,9)=wood:8,sand:4,stone:8
+
+pos(3,14)=4
+pos(16,14)=4
+pos(11,11)=4
+pos(7,12)=4
+pos(3,12)=4
+pos(15,12)=4
+pos(12,3)=4
+pos(8,16)=4
+pos(15,8)=4
+pos(16,15)=4
+pos(3,5)=4
+pos(8,10)=4
+pos(15,7)=4
+pos(7,16)=4
+pos(12,16)=4
+pos(4,11)=4
+pos(16,8)=4
+pos(4,15)=4
+pos(14,6)=4
+pos(11,13)=4
+pos(7,3)=4
+pos(7,13)=4
+pos(12,12)=4
+pos(3,7)=4
+pos(15,3)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v24
+objective: Scattered blocks lower straight-line throughput while keeping every quadrant locally understandable.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

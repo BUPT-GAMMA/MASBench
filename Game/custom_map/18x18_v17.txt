@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Wa...s.....w..sa.W
+W..T.........T...W
+W.S.WW.....WW....W
+W.......W....s...W
+W.s......W....S..W
+W.............wS.W
+W.......T...WW...W
+W...WW.S.a.......W
+W..S......w......W
+W.w...w.W..s..w..W
+W....W...Ws......W
+W.w..Ws....WW..w.W
+Wa.Ts........T.S.W
+W....S.w...S...a.W
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(4,4)=36
+table_caps(4,4)=wood:8,sand:8,stone:20
+
+pos(14,4)=36
+table_caps(14,4)=wood:20,sand:8,stone:8
+
+pos(4,15)=36
+table_caps(4,15)=wood:8,sand:20,stone:8
+
+pos(14,15)=44
+table_caps(14,15)=wood:16,sand:8,stone:20
+
+pos(9,10)=24
+table_caps(9,10)=wood:8,sand:8,stone:8
+
+pos(3,5)=4
+pos(16,5)=4
+pos(11,8)=4
+pos(7,7)=4
+pos(3,7)=4
+pos(15,7)=4
+pos(12,16)=4
+pos(8,3)=4
+pos(15,11)=4
+pos(16,4)=4
+pos(3,14)=4
+pos(8,9)=4
+pos(15,12)=4
+pos(6,3)=4
+pos(12,3)=4
+pos(4,8)=4
+pos(16,11)=4
+pos(5,4)=4
+pos(14,13)=4
+pos(11,6)=4
+pos(6,16)=4
+pos(7,5)=4
+pos(12,7)=4
+pos(3,12)=4
+pos(15,16)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v17
+objective: Small island blockers prevent straight-line saturation without hiding compatible tables.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

@@ -1,0 +1,277 @@
+{
+  "map": {
+    "width": 15,
+    "height": 15,
+    "agents": [
+      {
+        "pos": [
+          6,
+          12
+        ],
+        "name": "agent1"
+      },
+      {
+        "pos": [
+          13,
+          12
+        ],
+        "name": "agent2"
+      },
+      {
+        "pos": [
+          4,
+          4
+        ],
+        "name": "agent3"
+      },
+      {
+        "pos": [
+          11,
+          4
+        ],
+        "name": "agent4"
+      }
+    ],
+    "elements": [
+      {
+        "type": "wall",
+        "pos": [
+          4,
+          14
+        ]
+      },
+      {
+        "type": "sand",
+        "pos": [
+          6,
+          14
+        ],
+        "capacity": 16
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          14
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          4,
+          13
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          5,
+          13
+        ],
+        "capacity": 21
+      },
+      {
+        "type": "sand",
+        "pos": [
+          7,
+          13
+        ],
+        "capacity": 18
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          13
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          10,
+          13
+        ],
+        "capacity": 11
+      },
+      {
+        "type": "wall",
+        "pos": [
+          14,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          12
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          14,
+          12
+        ],
+        "capacity": 40,
+        "type_caps": {
+          "wood": 30,
+          "sand": 5,
+          "stone": 5
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          5,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          14,
+          11
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          11,
+          10
+        ],
+        "capacity": 12
+      },
+      {
+        "type": "table",
+        "pos": [
+          9,
+          8
+        ],
+        "capacity": 40,
+        "type_caps": {
+          "wood": 5,
+          "sand": 30,
+          "stone": 5
+        }
+      },
+      {
+        "type": "stone",
+        "pos": [
+          7,
+          6
+        ],
+        "capacity": 13
+      },
+      {
+        "type": "wall",
+        "pos": [
+          2,
+          5
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          13,
+          5
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          14,
+          5
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          2,
+          4
+        ],
+        "capacity": 40,
+        "type_caps": {
+          "wood": 5,
+          "sand": 5,
+          "stone": 30
+        }
+      },
+      {
+        "type": "wood",
+        "pos": [
+          12,
+          4
+        ],
+        "capacity": 16
+      },
+      {
+        "type": "wall",
+        "pos": [
+          2,
+          3
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          11,
+          3
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          14,
+          3
+        ],
+        "capacity": 21
+      },
+      {
+        "type": "sand",
+        "pos": [
+          6,
+          2
+        ],
+        "capacity": 15
+      },
+      {
+        "type": "wall",
+        "pos": [
+          11,
+          2
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          12,
+          2
+        ],
+        "capacity": 19
+      }
+    ],
+    "agent_config": {
+      "item_number": 5,
+      "view_size": 4,
+      "communication_size": 1000,
+      "agent_number": 4
+    }
+  },
+  "task": {
+    "name": "15x15_v47",
+    "objective": "Selected from 15x15_map v48; carry/view settings and table capacities emphasize routed compatible-table facts.",
+    "scoring": {
+      "stone": 18,
+      "sand": 21,
+      "wood": 25
+    }
+  }
+}

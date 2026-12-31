@@ -1,0 +1,451 @@
+{
+  "map": {
+    "width": 18,
+    "height": 18,
+    "agents": [
+      {
+        "pos": [
+          2,
+          16
+        ],
+        "name": "agent1"
+      },
+      {
+        "pos": [
+          16,
+          16
+        ],
+        "name": "agent2"
+      },
+      {
+        "pos": [
+          10,
+          9
+        ],
+        "name": "agent3"
+      },
+      {
+        "pos": [
+          2,
+          3
+        ],
+        "name": "agent4"
+      },
+      {
+        "pos": [
+          16,
+          3
+        ],
+        "name": "agent5"
+      }
+    ],
+    "elements": [
+      {
+        "type": "sand",
+        "pos": [
+          6,
+          16
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          8,
+          16
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          3,
+          15
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          5,
+          15
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          7,
+          15
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          12,
+          15
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          16,
+          15
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          14
+        ],
+        "capacity": 32,
+        "type_caps": {
+          "wood": 4,
+          "sand": 24,
+          "stone": 4
+        }
+      },
+      {
+        "type": "table",
+        "pos": [
+          15,
+          14
+        ],
+        "capacity": 32,
+        "type_caps": {
+          "wood": 24,
+          "sand": 4,
+          "stone": 4
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          4,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          5,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          11,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          13,
+          13
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          14,
+          13
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          8,
+          12
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          11,
+          12
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          16,
+          12
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          4,
+          11
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          11
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          12,
+          11
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          8,
+          10
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "table",
+        "pos": [
+          10,
+          10
+        ],
+        "capacity": 20,
+        "type_caps": {
+          "wood": 8,
+          "sand": 4,
+          "stone": 8
+        }
+      },
+      {
+        "type": "wood",
+        "pos": [
+          11,
+          10
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          13,
+          9
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          16,
+          9
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          3,
+          8
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          8
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          15,
+          8
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          3,
+          7
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "sand",
+        "pos": [
+          15,
+          7
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wall",
+        "pos": [
+          4,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          5,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          11,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          12,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          13,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          14,
+          6
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          5
+        ],
+        "capacity": 32,
+        "type_caps": {
+          "wood": 4,
+          "sand": 4,
+          "stone": 24
+        }
+      },
+      {
+        "type": "stone",
+        "pos": [
+          14,
+          5
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "table",
+        "pos": [
+          15,
+          5
+        ],
+        "capacity": 40,
+        "type_caps": {
+          "wood": 20,
+          "sand": 16,
+          "stone": 4
+        }
+      },
+      {
+        "type": "sand",
+        "pos": [
+          4,
+          4
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          8,
+          4
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "wood",
+        "pos": [
+          12,
+          4
+        ],
+        "capacity": 4
+      },
+      {
+        "type": "stone",
+        "pos": [
+          15,
+          3
+        ],
+        "capacity": 4
+      }
+    ],
+    "agent_config": {
+      "item_number": 4,
+      "view_size": 4,
+      "communication_size": 1000,
+      "agent_number": 5
+    }
+  },
+  "task": {
+    "name": "18x18_v45",
+    "objective": "Shallow bays add enough travel cost to preserve headroom without confusing path choice.",
+    "scoring": {
+      "wood": 36,
+      "sand": 32,
+      "stone": 32
+    }
+  }
+}

@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Waw.S...........aW
+W..T.....W.s..T..W
+W.w.....w......s.W
+W..S.....W.......W
+W.......wW...SSs.W
+W.......sWs......W
+W..WwWWW.T.W.WW..W
+W......a.Ww......W
+W....w...W..s....W
+W.s.S....W.....w.W
+W..........S.....W
+W.s......W.....w.W
+W..T.....W....T..W
+Wa...S.........SaW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(4,15)=48
+table_caps(4,15)=wood:8,sand:28,stone:12
+
+pos(15,15)=48
+table_caps(15,15)=wood:28,sand:8,stone:12
+
+pos(4,4)=48
+table_caps(4,4)=wood:12,sand:8,stone:28
+
+pos(15,4)=56
+table_caps(15,4)=wood:20,sand:28,stone:8
+
+pos(10,10)=72
+table_caps(10,10)=wood:24,sand:24,stone:24
+
+pos(3,14)=4
+pos(16,5)=4
+pos(9,12)=4
+pos(6,8)=4
+pos(3,16)=4
+pos(16,7)=4
+pos(9,14)=4
+pos(5,10)=4
+pos(11,9)=4
+pos(16,14)=4
+pos(3,5)=4
+pos(11,11)=4
+pos(13,8)=4
+pos(16,12)=4
+pos(3,7)=4
+pos(9,11)=4
+pos(12,15)=4
+pos(5,16)=4
+pos(14,12)=4
+pos(5,7)=4
+pos(16,3)=4
+pos(4,13)=4
+pos(15,12)=4
+pos(6,3)=4
+pos(12,6)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v34
+objective: A wide hub keeps every delivery path legible while resource-type demand stays uneven.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

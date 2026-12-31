@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Wa.............a.W
+W....s.....w..s..W
+W..S....WW...s...W
+W.T...........T..W
+W..WWW.....WWW...W
+W.s...........S..W
+W.......a...w..S.W
+W..S...S.Tw......W
+W.....w....s..w..W
+W..WWW.....WWW.w.W
+W.T.......s...T..W
+W..ws...WW.......W
+W.w...s....S...S.W
+Wa...S.w.......a.W
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(3,6)=36
+table_caps(3,6)=wood:8,sand:8,stone:20
+
+pos(15,6)=36
+table_caps(15,6)=wood:20,sand:8,stone:8
+
+pos(3,13)=36
+table_caps(3,13)=wood:8,sand:20,stone:8
+
+pos(15,13)=44
+table_caps(15,13)=wood:16,sand:8,stone:20
+
+pos(10,9)=24
+table_caps(10,9)=wood:8,sand:8,stone:8
+
+pos(4,5)=4
+pos(16,7)=4
+pos(11,9)=4
+pos(7,8)=4
+pos(3,4)=4
+pos(15,8)=4
+pos(12,15)=4
+pos(8,3)=4
+pos(13,10)=4
+pos(16,4)=4
+pos(4,14)=4
+pos(8,9)=4
+pos(15,11)=4
+pos(6,3)=4
+pos(12,4)=4
+pos(4,9)=4
+pos(16,10)=4
+pos(5,5)=4
+pos(14,14)=4
+pos(11,6)=4
+pos(6,15)=4
+pos(7,4)=4
+pos(12,8)=4
+pos(3,11)=4
+pos(15,15)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v15
+objective: Side shelves add table-selection pressure while keeping movement mostly open for Gemini.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

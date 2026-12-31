@@ -1,0 +1,58 @@
+WWWWWWWWWWWWWWWWWW
+W.....W....W.....W
+Wa..T.W.S..W.T.a.W
+W.w...W.......s..W
+W..........W.....W
+W.WW..W.WWsW..WW.W
+W.....W....W.....W
+W.....W....W.....W
+W.......a........W
+WWW.WWWW.WWWW.WWWW
+W.....W..T.W.....W
+W.s...W....W..w..W
+W.WW..W.WW.W..WW.W
+W..........W.....W
+W..ST.W......S...W
+Wa....W....WT..a.W
+W.....W.w..W.....W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(5,16)=28
+table_caps(5,16)=wood:4,sand:16,stone:8
+
+pos(14,16)=28
+table_caps(14,16)=wood:16,sand:4,stone:8
+
+pos(10,8)=24
+table_caps(10,8)=wood:8,sand:8,stone:16
+
+pos(5,4)=28
+table_caps(5,4)=wood:12,sand:12,stone:4
+
+pos(13,3)=28
+table_caps(13,3)=wood:12,sand:12,stone:4
+
+pos(3,15)=18
+pos(15,15)=20
+pos(9,16)=20
+pos(11,13)=12
+pos(3,7)=16
+pos(15,7)=14
+pos(4,4)=18
+pos(14,4)=16
+pos(9,2)=22
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v3
+objective: Deliver local seed resources first, then use communication and memory to identify cross-region compatible remaining type capacity through bottlenecks.
+scoring:
+    wood: 40
+    sand: 40
+    stone: 40

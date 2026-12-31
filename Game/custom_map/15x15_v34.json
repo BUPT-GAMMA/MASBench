@@ -1,0 +1,376 @@
+{
+  "map": {
+    "width": 15,
+    "height": 15,
+    "agents": [
+      {
+        "pos": [
+          3,
+          13
+        ],
+        "name": "agent1"
+      },
+      {
+        "pos": [
+          13,
+          13
+        ],
+        "name": "agent2"
+      },
+      {
+        "pos": [
+          3,
+          3
+        ],
+        "name": "agent3"
+      },
+      {
+        "pos": [
+          13,
+          3
+        ],
+        "name": "agent4"
+      }
+    ],
+    "elements": [
+      {
+        "type": "stone",
+        "pos": [
+          4,
+          13
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          5,
+          13
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          7,
+          13
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "sand",
+        "pos": [
+          11,
+          13
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "sand",
+        "pos": [
+          2,
+          12
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wood",
+        "pos": [
+          3,
+          12
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          12
+        ],
+        "capacity": 32,
+        "type_caps": {
+          "wood": 4,
+          "sand": 24,
+          "stone": 4
+        }
+      },
+      {
+        "type": "table",
+        "pos": [
+          12,
+          12
+        ],
+        "capacity": 32,
+        "type_caps": {
+          "wood": 24,
+          "sand": 4,
+          "stone": 4
+        }
+      },
+      {
+        "type": "sand",
+        "pos": [
+          14,
+          12
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          11
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          11
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          4,
+          10
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          10
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          7,
+          10
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "sand",
+        "pos": [
+          9,
+          10
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          10
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          13,
+          10
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          5,
+          8
+        ]
+      },
+      {
+        "type": "table",
+        "pos": [
+          8,
+          8
+        ],
+        "capacity": 18,
+        "type_caps": {
+          "wood": 6,
+          "sand": 6,
+          "stone": 6
+        }
+      },
+      {
+        "type": "wall",
+        "pos": [
+          11,
+          8
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          4,
+          6
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          6,
+          6
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          10,
+          6
+        ]
+      },
+      {
+        "type": "stone",
+        "pos": [
+          13,
+          6
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "stone",
+        "pos": [
+          2,
+          5
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "sand",
+        "pos": [
+          3,
+          5
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          7,
+          5
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          8,
+          5
+        ]
+      },
+      {
+        "type": "wall",
+        "pos": [
+          9,
+          5
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          11,
+          5
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "table",
+        "pos": [
+          4,
+          4
+        ],
+        "capacity": 32,
+        "type_caps": {
+          "wood": 4,
+          "sand": 4,
+          "stone": 24
+        }
+      },
+      {
+        "type": "sand",
+        "pos": [
+          5,
+          4
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "table",
+        "pos": [
+          12,
+          4
+        ],
+        "capacity": 36,
+        "type_caps": {
+          "wood": 18,
+          "sand": 14,
+          "stone": 4
+        }
+      },
+      {
+        "type": "stone",
+        "pos": [
+          14,
+          4
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "stone",
+        "pos": [
+          9,
+          3
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "wall",
+        "pos": [
+          11,
+          3
+        ]
+      },
+      {
+        "type": "wood",
+        "pos": [
+          8,
+          2
+        ],
+        "capacity": 5
+      },
+      {
+        "type": "sand",
+        "pos": [
+          12,
+          2
+        ],
+        "capacity": 5
+      }
+    ],
+    "agent_config": {
+      "item_number": 5,
+      "view_size": 4,
+      "communication_size": 1000,
+      "agent_number": 4
+    }
+  },
+  "task": {
+    "name": "15x15_v34",
+    "objective": "Corner carriers see quick pickups and decoy capacity, while the best compatible table facts sit across a short center window.",
+    "scoring": {
+      "wood": 35,
+      "sand": 35,
+      "stone": 30
+    }
+  }
+}

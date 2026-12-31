@@ -1,0 +1,74 @@
+WWWWWWWWWWWWWWWWWW
+W................W
+Wa...s.....w...saW
+W..T..........T..W
+W.S.......s......W
+W.....W.WW.W.....W
+W...s.........S..W
+W...w..W.aW....S.W
+W................W
+W.....W..T.Ww....W
+W..S...S..w..s...W
+W.w.....WW....sw.W
+W..s.............W
+W...s.W....W...w.W
+Waw..S.....S..T..W
+W..T.w........S.aW
+W................W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(4,3)=40
+table_caps(4,3)=wood:8,sand:8,stone:24
+
+pos(15,4)=40
+table_caps(15,4)=wood:24,sand:8,stone:8
+
+pos(4,15)=40
+table_caps(4,15)=wood:8,sand:24,stone:8
+
+pos(15,15)=44
+table_caps(15,15)=wood:16,sand:8,stone:20
+
+pos(10,9)=24
+table_caps(10,9)=wood:8,sand:8,stone:8
+
+pos(3,4)=4
+pos(16,5)=4
+pos(11,8)=4
+pos(5,11)=4
+pos(3,7)=4
+pos(16,7)=4
+pos(12,16)=4
+pos(6,3)=4
+pos(13,9)=4
+pos(15,3)=4
+pos(3,14)=4
+pos(8,8)=4
+pos(15,12)=4
+pos(6,4)=4
+pos(12,4)=4
+pos(4,8)=4
+pos(16,11)=4
+pos(5,5)=4
+pos(14,8)=4
+pos(5,12)=4
+pos(16,16)=4
+pos(4,6)=4
+pos(15,7)=4
+pos(6,16)=4
+pos(11,14)=4
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v8
+objective: Alternating gates and stricter table caps keep scores below saturation while preserving gate-friendly communication.
+scoring:
+    wood: 36
+    sand: 32
+    stone: 32

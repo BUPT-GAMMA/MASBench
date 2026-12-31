@@ -1,0 +1,53 @@
+{
+  "files": {
+    "test.json": {
+      "domain_groups": {
+        "CUL": {
+          "Complex": 14,
+          "Simple": 35
+        },
+        "ECO": {
+          "Complex": 19,
+          "Simple": 59
+        },
+        "ENG": {
+          "Complex": 31,
+          "Simple": 57
+        },
+        "SOC": {
+          "Complex": 36,
+          "Simple": 49
+        }
+      },
+      "domains": {
+        "CUL": 49,
+        "ECO": 78,
+        "ENG": 88,
+        "SOC": 85
+      },
+      "evaluation_groups": {
+        "Complex": 100,
+        "Simple": 200
+      },
+      "grouping_bases": {
+        "formula": 300
+      },
+      "instances": 300,
+      "levels": {
+        "hard": 300
+      },
+      "question_groups": 300,
+      "sha256": "b410cd8f3560f6148ab23f63e2ec12415edc85834daf82f0ca0121184b132f93",
+      "source_splits": {
+        "test": 40,
+        "train": 223,
+        "validation": 37
+      },
+      "split": "test"
+    }
+  },
+  "format": "reasoning",
+  "instances": 300,
+  "question_groups": 300,
+  "version": "reasoning"
+}

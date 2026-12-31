@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W......s...w..W
+W.a.W.S...W.a.W
+WS.....T....s.W
+W.s.w.WWW....SW
+W...........w.W
+W..T.......W..W
+W....W.T.W....W
+W..W.......T..W
+W.w..Ws.SWs...W
+W.....WWW.S...W
+Ws.wS..T...w.sW
+W.a.W...w.W.a.W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(8,4)=35
+table_caps(8,4)=wood:5,sand:25,stone:5
+
+pos(12,7)=35
+table_caps(12,7)=wood:25,sand:5,stone:5
+
+pos(8,12)=35
+table_caps(8,12)=wood:5,sand:5,stone:25
+
+pos(4,9)=40
+table_caps(4,9)=wood:20,sand:5,stone:15
+
+pos(8,8)=30
+table_caps(8,8)=wood:10,sand:10,stone:10
+
+pos(4,4)=5
+pos(12,4)=5
+pos(9,3)=5
+pos(3,6)=5
+pos(13,10)=5
+pos(5,11)=5
+pos(12,14)=5
+pos(2,4)=5
+pos(14,4)=5
+pos(7,6)=5
+pos(11,6)=5
+pos(3,11)=5
+pos(13,12)=5
+pos(8,14)=5
+pos(5,4)=5
+pos(11,5)=5
+pos(9,6)=5
+pos(2,12)=5
+pos(14,11)=5
+pos(7,13)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v4
+objective: A center window ring delays table certainty but keeps the deposit route short once a compatible table fact is known.
+scoring:
+    wood: 35
+    sand: 35
+    stone: 30

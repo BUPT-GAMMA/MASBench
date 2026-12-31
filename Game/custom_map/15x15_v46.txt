@@ -1,0 +1,51 @@
+WWWWWWWWWWWWWWW
+W......W.s.W..W
+W......Ws.SW..W
+W..w.....a.W..W
+W........WWW..W
+WW............W
+WT..........w.W
+WW.....a.T....W
+W...S.........W
+W.........S...W
+WWW..........WW
+W..wa......a.TW
+Ww..W........WW
+W..wW....s....W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(10,14)=17
+pos(9,13)=15
+pos(11,13)=19
+pos(4,12)=13
+pos(2,9)=40
+table_caps(2,9)=wood:30,sand:5,stone:5
+
+pos(13,9)=16
+pos(10,8)=40
+table_caps(10,8)=wood:5,sand:30,stone:5
+
+pos(5,7)=15
+pos(11,6)=11
+pos(4,4)=18
+pos(14,4)=40
+table_caps(14,4)=wood:5,sand:5,stone:30
+
+pos(2,3)=20
+pos(4,2)=16
+pos(10,2)=11
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v46
+objective: Selected from 15x15_map v25; carry/view settings and table capacities emphasize routed compatible-table facts.
+scoring:
+    wood: 25
+    sand: 20
+    stone: 22

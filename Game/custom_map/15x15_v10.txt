@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W.............W
+W..aw...w..a..W
+Ws.S...T....wsW
+W.....W.W.S...W
+W.w..Ws.SWs...W
+W..........T..W
+W..W...T...W..W
+W..T..........W
+W....W...W..w.W
+W.s.w.W.W....SW
+WS.....T....s.W
+W..a..S....a..W
+W......s...w..W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(8,12)=40
+table_caps(8,12)=wood:5,sand:30,stone:5
+
+pos(12,9)=40
+table_caps(12,9)=wood:30,sand:5,stone:5
+
+pos(8,4)=40
+table_caps(8,4)=wood:5,sand:5,stone:30
+
+pos(4,7)=40
+table_caps(4,7)=wood:15,sand:20,stone:5
+
+pos(8,8)=40
+table_caps(8,8)=wood:15,sand:5,stone:20
+
+pos(5,13)=5
+pos(13,12)=5
+pos(9,13)=5
+pos(3,10)=5
+pos(13,6)=5
+pos(5,5)=5
+pos(12,2)=5
+pos(2,12)=5
+pos(14,12)=5
+pos(7,10)=5
+pos(11,10)=5
+pos(3,5)=5
+pos(13,4)=5
+pos(8,2)=5
+pos(4,12)=5
+pos(11,11)=5
+pos(9,10)=5
+pos(2,4)=5
+pos(14,5)=5
+pos(7,3)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v10
+objective: A cross market keeps movement simple while each side exposes different resource/table facts.
+scoring:
+    wood: 35
+    sand: 35
+    stone: 30

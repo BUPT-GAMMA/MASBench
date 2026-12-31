@@ -1,0 +1,132 @@
+[
+    {
+        "member_id": 4,
+        "member_name": "Member4",
+        "tag_mode": "random_single_tag",
+        "target_intersection": {
+            "day": 3,
+            "start_hour": 14,
+            "end_hour": 18,
+            "label": "Day 3 afternoon",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 2 evening",
+            "includes_target": false,
+            "windows": [
+                {
+                    "day": 2,
+                    "start_hour": 20,
+                    "end_hour": 24,
+                    "label": "Day 2 evening",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.3861111111111111
+    },
+    {
+        "member_id": 1,
+        "member_name": "Member1",
+        "tag_mode": "random_single_tag",
+        "target_intersection": {
+            "day": 3,
+            "start_hour": 14,
+            "end_hour": 18,
+            "label": "Day 3 afternoon",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 3 evening",
+            "includes_target": false,
+            "windows": [
+                {
+                    "day": 3,
+                    "start_hour": 20,
+                    "end_hour": 24,
+                    "label": "Day 3 evening",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.3972222222222222
+    },
+    {
+        "member_id": 3,
+        "member_name": "Member3",
+        "tag_mode": "random_single_tag",
+        "target_intersection": {
+            "day": 3,
+            "start_hour": 14,
+            "end_hour": 18,
+            "label": "Day 3 afternoon",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 5 evening",
+            "includes_target": false,
+            "windows": [
+                {
+                    "day": 5,
+                    "start_hour": 20,
+                    "end_hour": 24,
+                    "label": "Day 5 evening",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.4166666666666667
+    },
+    {
+        "member_id": 2,
+        "member_name": "Member2",
+        "tag_mode": "random_single_tag",
+        "target_intersection": {
+            "day": 3,
+            "start_hour": 14,
+            "end_hour": 18,
+            "label": "Day 3 afternoon",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 1 morning",
+            "includes_target": false,
+            "windows": [
+                {
+                    "day": 1,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 1 morning",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.43333333333333335
+    },
+    {
+        "member_id": 5,
+        "member_name": "Member5",
+        "tag_mode": "random_single_tag",
+        "target_intersection": {
+            "day": 3,
+            "start_hour": 14,
+            "end_hour": 18,
+            "label": "Day 3 afternoon",
+            "is_target": true
+        },
+        "agent_tag": {
+            "name": "Day 1 morning",
+            "includes_target": false,
+            "windows": [
+                {
+                    "day": 1,
+                    "start_hour": 8,
+                    "end_hour": 12,
+                    "label": "Day 1 morning",
+                    "is_target": false
+                }
+            ]
+        },
+        "busy_ratio_final": 0.4444444444444444
+    }
+]

@@ -1,0 +1,58 @@
+WWWWWWWWWWWWWWWWWW
+W.......W........W
+Wa.w....W.....sa.W
+W...T...W....T...W
+W................W
+W..S....W..S.....W
+W...WW..W...WW...W
+W.W.....W......W.W
+W......s.Tw......W
+WWW.WWW.a.WWW.WWWW
+W................W
+W.W.....W......W.W
+W...WW..W...WWS..W
+W.......W........W
+W...T........T...W
+Wa.s....W.....wa.W
+W.......W........W
+WWWWWWWWWWWWWWWWWW
+
+# METADATA
+pos(5,15)=28
+table_caps(5,15)=wood:4,sand:18,stone:6
+
+pos(14,15)=28
+table_caps(14,15)=wood:18,sand:4,stone:6
+
+pos(5,4)=28
+table_caps(5,4)=wood:6,sand:4,stone:18
+
+pos(14,4)=34
+table_caps(14,4)=wood:12,sand:18,stone:4
+
+pos(10,10)=48
+table_caps(10,10)=wood:16,sand:16,stone:16
+
+pos(4,16)=18
+pos(15,3)=18
+pos(11,10)=12
+pos(15,16)=18
+pos(4,3)=18
+pos(8,10)=12
+pos(4,13)=16
+pos(15,6)=16
+pos(12,13)=12
+
+# AGENT
+item_number: 4
+view_size: 4
+communication_size: 1000
+agent_number: 5
+
+# TASK
+name: 18x18_v4
+objective: Coordinate across the central hub by sharing table capacities observed in other quadrants.
+scoring:
+    wood: 42
+    sand: 42
+    stone: 42

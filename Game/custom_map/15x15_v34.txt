@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W.............W
+W.aSW.w...s.a.W
+WswT.......T.sW
+W.....WWW.....W
+W..w.WS.sW..w.W
+W.............W
+W...W..T..W...W
+W.............W
+W..w.W...W..S.W
+WSs...WWW.w...W
+W..Ts......T.SW
+W.a.....S.W.a.W
+W......w...s..W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(4,12)=32
+table_caps(4,12)=wood:4,sand:24,stone:4
+
+pos(12,12)=32
+table_caps(12,12)=wood:24,sand:4,stone:4
+
+pos(8,8)=18
+table_caps(8,8)=wood:6,sand:6,stone:6
+
+pos(4,4)=32
+table_caps(4,4)=wood:4,sand:4,stone:24
+
+pos(12,4)=36
+table_caps(12,4)=wood:18,sand:14,stone:4
+
+pos(3,12)=5
+pos(7,13)=5
+pos(4,10)=5
+pos(13,10)=5
+pos(11,5)=5
+pos(4,6)=5
+pos(8,2)=5
+pos(2,12)=5
+pos(11,13)=5
+pos(9,10)=5
+pos(3,5)=5
+pos(5,4)=5
+pos(12,2)=5
+pos(14,12)=5
+pos(4,13)=5
+pos(7,10)=5
+pos(2,5)=5
+pos(13,6)=5
+pos(14,4)=5
+pos(9,3)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v34
+objective: Corner carriers see quick pickups and decoy capacity, while the best compatible table facts sit across a short center window.
+scoring:
+    wood: 35
+    sand: 35
+    stone: 30

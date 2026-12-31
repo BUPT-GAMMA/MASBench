@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W..........s..W
+W.a.T.s....Ta.W
+W....W..S.W.w.W
+W....W....W.S.W
+Ww.......s....W
+W.......w.....W
+WS....WT.W.S..W
+W.......w.....W
+W.s......s....W
+W..S.W....W.S.W
+W....W..S.W.w.W
+W.a.T.s....Ta.W
+W..w.......s..W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(12,3)=35
+table_caps(12,3)=wood:5,sand:25,stone:5
+
+pos(12,13)=35
+table_caps(12,13)=wood:5,sand:5,stone:25
+
+pos(5,3)=35
+table_caps(5,3)=wood:25,sand:5,stone:5
+
+pos(5,13)=40
+table_caps(5,13)=wood:5,sand:15,stone:20
+
+pos(8,8)=25
+table_caps(8,8)=wood:10,sand:10,stone:5
+
+pos(13,5)=5
+pos(13,11)=5
+pos(12,8)=5
+pos(9,4)=5
+pos(9,12)=5
+pos(4,5)=5
+pos(2,8)=5
+pos(12,2)=5
+pos(12,14)=5
+pos(10,6)=5
+pos(10,10)=5
+pos(7,3)=5
+pos(7,13)=5
+pos(3,6)=5
+pos(13,4)=5
+pos(13,12)=5
+pos(9,7)=5
+pos(9,9)=5
+pos(4,2)=5
+pos(2,10)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v22
+objective: Short shelves add mild detours without hiding resources behind long corridors.
+scoring:
+    wood: 30
+    sand: 35
+    stone: 35

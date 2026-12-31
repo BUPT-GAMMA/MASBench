@@ -1,0 +1,66 @@
+WWWWWWWWWWWWWWW
+W...w.........W
+W.a.........a.W
+W..W.T.s.T.W..W
+W..WW..w..WW..W
+W.....WSW.....W
+W...S.....S...W
+W...sSwTwSs...W
+W....s.s.s....W
+W.....WSW.....W
+W.wW...w...Ww.W
+W..WWT.S.TWW..W
+W.a.........a.W
+W.............W
+WWWWWWWWWWWWWWW
+
+# METADATA
+pos(10,4)=35
+table_caps(10,4)=wood:12,sand:5,stone:18
+
+pos(6,4)=35
+table_caps(6,4)=wood:19,sand:10,stone:6
+
+pos(8,8)=36
+table_caps(8,8)=wood:9,sand:15,stone:12
+
+pos(10,12)=35
+table_caps(10,12)=wood:8,sand:18,stone:9
+
+pos(6,12)=36
+table_caps(6,12)=wood:14,sand:6,stone:16
+
+pos(8,4)=5
+pos(8,6)=5
+pos(10,8)=5
+pos(6,8)=5
+pos(8,10)=5
+pos(11,9)=5
+pos(5,9)=5
+pos(13,5)=5
+pos(3,5)=5
+pos(8,5)=5
+pos(9,8)=5
+pos(7,8)=5
+pos(8,11)=5
+pos(5,14)=5
+pos(10,7)=5
+pos(6,7)=5
+pos(8,7)=5
+pos(11,8)=5
+pos(5,8)=5
+pos(8,12)=5
+
+# AGENT
+item_number: 5
+view_size: 4
+communication_size: 1000
+agent_number: 4
+
+# TASK
+name: 15x15_v13
+objective: Small corner windows give Gemini direct routes and keep table capacity information valuable after pickup decisions.
+scoring:
+    wood: 35
+    sand: 30
+    stone: 35
